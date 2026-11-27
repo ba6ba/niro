@@ -58,24 +58,11 @@
     return element;
   }
 
-  function anchor(point, targets) {
-    const element = targets[0];
-    const rect = element?.getBoundingClientRect();
-    return {
-      x: point.x + scrollX,
-      y: point.y + scrollY,
-      ...(rect?.width && rect.height ? { rx: (point.x - rect.left) / rect.width, ry: (point.y - rect.top) / rect.height } : {})
-    };
+  function anchor(point) {
+    return { x: point.x + scrollX, y: point.y + scrollY };
   }
 
-  function position(note) {
-    const point = note.anchor;
-    if (note.kind === 'comment' && point.rx !== undefined && note.targets[0]) {
-      try {
-        const rect = document.querySelector(note.targets[0].selector)?.getBoundingClientRect();
-        if (rect?.width && rect.height) return { x: rect.left + rect.width * point.rx, y: rect.top + rect.height * point.ry };
-      } catch { /* Fall back when the element moved or disappeared. */ }
-    }
+  function position(point) {
     return { x: point.x - scrollX, y: point.y - scrollY };
   }
 

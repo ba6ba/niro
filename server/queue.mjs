@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { canSendNote } from './annotations.mjs';
 import { detectBreakpoints } from './breakpoints.mjs';
 import { notePrompt } from './agents/prompt.mjs';
 import { runAgent } from './agents/providers.mjs';
@@ -127,7 +128,7 @@ export async function createQueue(root, store, config, broadcast) {
       if (!config.canRun) throw new Error('Start Niro in a Git project with an agent to send notes.');
       const id = randomUUID();
       await update(state => {
-        const notes = state.notes.filter(note => note.page === page && ['draft', 'failed', 'undone'].includes(note.status));
+        const notes = state.notes.filter(note => note.page === page && canSendNote(note));
         if (!notes.length) throw new Error('There are no notes ready to send.');
         for (const note of notes) Object.assign(note, { status: 'queued', batchId: id, summary: '' });
         state.batches.push({ id, status: 'queued', ids: notes.map(note => note.id), files: [] });
@@ -145,6 +146,7 @@ export async function createQueue(root, store, config, broadcast) {
           await applySnapshot(root, batch.files, 'undo');
           batch.status = 'undone';
           for (const note of state.notes.filter(note => note.batchId === batch.id && note.status === 'applied')) {
+            delete note.review;
             Object.assign(note, { status: 'undone', summary: 'Source restored' });
           }
         });

@@ -28,6 +28,12 @@ export async function createStore(root) {
     if (error.code !== 'ENOENT') throw error;
     state = { notes: [], batches: [] };
   }
+  state.noteSequences ??= {};
+  for (const note of state.notes) {
+    const last = state.noteSequences[note.page] ?? 0;
+    note.number ??= last + 1;
+    state.noteSequences[note.page] = Math.max(last, note.number);
+  }
   let tail = Promise.resolve();
   return {
     dir,

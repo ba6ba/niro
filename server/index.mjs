@@ -6,7 +6,7 @@ import { WebSocketServer } from 'ws';
 import { createProxy } from './proxy.mjs';
 import { atomic, createStore } from './store.mjs';
 import { createQueue } from './queue.mjs';
-import { addNote, pageId, updateNote } from './annotations.mjs';
+import { addNote, canSendNote, pageId, reviewState, updateNote } from './annotations.mjs';
 import { exportNotes } from './export.mjs';
 import { detectBreakpoints, layoutFor } from './breakpoints.mjs';
 import { createWorkspace, repository } from './snapshots.mjs';
@@ -110,7 +110,9 @@ export async function startBridge(config) {
         const notes = store.read().notes.filter(note => note.page === page);
         const widths = await breakpoints();
         return json(res, 200, {
-          notes: notes.map(note => ({ ...note, layout: layoutFor(note.viewport, widths) })),
+          notes: notes.map(note => ({
+            ...note, layout: layoutFor(note.viewport, widths), reviewState: reviewState(note), sendable: canSendNote(note)
+          })),
           undo: store.read().batches.some(batch => batch.status !== 'undone' && batch.files.length),
           running: running(),
           canRun, agent: config.agent
@@ -130,7 +132,7 @@ export async function startBridge(config) {
       if (action === 'notes') {
         result = await addNote(store, page, input);
         broadcast();
-      } else if (['reply', 'delete'].includes(action)) {
+      } else if (['reply', 'delete', 'review'].includes(action)) {
         result = await updateNote(store, page, input, action) || result;
         broadcast();
       } else if (action === 'send') {

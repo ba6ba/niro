@@ -139,6 +139,10 @@ test('adapter applies only sent notes and restores Git worktree edits independen
   });
   assert.deepEqual(state.notes.map(item => item.status), ['applied', 'skipped']);
   assert.equal(state.notes[1].summary, 'Not enough context');
+  assert.equal(state.notes[0].reviewState, 'addressed');
+  assert.equal(state.notes[0].sendable, false);
+  await client('review', { id: note.id, state: 'resolved' });
+  assert.equal((await client('state')).notes[0].reviewState, 'resolved');
   assert.equal(conversations.length, 3);
   assert.match(conversations[0][1].content, /900px and up/);
   assert.match(conversations[0][1].content, /Keep mobile sizing/);
@@ -152,7 +156,10 @@ test('adapter applies only sent notes and restores Git worktree edits independen
   assert.equal(await readFile(source, 'utf8'), original);
   assert.equal(await readFile(path.join(root, 'notes.md'), 'utf8'), 'independent user edit\n');
   assert.equal(git(root, ['ls-files', '--stage']).toString(), oldIndex);
-  assert.equal((await client('state')).notes[0].status, 'undone');
+  const restored = (await client('state')).notes[0];
+  assert.equal(restored.status, 'undone');
+  assert.equal(restored.reviewState, 'open');
+  assert.equal(restored.number, note.number);
 });
 
 test('extension bundle and Markdown export work in a directory without Git', async t => {
@@ -272,4 +279,40 @@ test('project configuration resolves copied folder paths and identifies files', 
     assert.equal(result.root, child);
   }
   await assert.rejects(projectConfig({ ...config, root: path.join(root, 'app.css') }), /project path points to a file/);
+});
+
+test('manual review clears send eligibility and preserves the original note number across restart', async t => {
+  const { root } = await fixture(t);
+  const config = { root, port: 0, extension: true, agent: 'mcp' };
+  const page = 'https://sample.example/review';
+  let bridge = await startBridge(config);
+  t.after(() => bridge?.close());
+  const connect = () => api(bridge.origin, new URL(bridge.extensionUrl).hash.slice(1), page);
+  let client = connect();
+  const first = await client('notes', annotation());
+  const stroke = [{ x: 12, y: 20 }, { x: 22, y: 20 }];
+  const second = await client('notes', annotation({ kind: 'underline', stroke }));
+  assert.equal(first.number, 1);
+  assert.equal(second.number, 2);
+  await client('review', { id: second.id, state: 'resolved' }, 400);
+  await client('review', { id: second.id, state: 'addressed' });
+  await client('review', { id: second.id, state: 'resolved' });
+  await client('delete', { id: first.id });
+  await client('send', {}, 400);
+  await bridge.close();
+  bridge = await startBridge(config);
+  client = connect();
+  let [note] = (await client('state')).notes;
+  assert.equal(note.number, 2);
+  assert.equal(note.reviewState, 'resolved');
+  assert.equal(note.sendable, false);
+  assert.deepEqual(note.stroke, stroke);
+  await client('review', { id: note.id, state: 'addressed' });
+  [note] = (await client('state')).notes;
+  assert.equal(note.reviewState, 'addressed');
+  await client('reply', { id: note.id, text: 'Needs another pass.' });
+  [note] = (await client('state')).notes;
+  assert.equal(note.reviewState, 'open');
+  assert.equal(note.sendable, true);
+  assert.equal((await client('notes', annotation())).number, 3);
 });

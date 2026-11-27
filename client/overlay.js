@@ -78,6 +78,8 @@
     .pins { pointer-events: none; z-index: 3; }
     .pin { position: absolute; display: grid; place-items: center; padding: 0 5px; font: 650 11px var(--mono); color: #171719; background: #dedee0; border: 1px solid #171719; pointer-events: auto; border-radius: 4px; height: 24px; min-width: 24px; transform: translate(-50%, -50%); box-shadow: 0 0 0 1px #dedee0; }
     .pin:hover:not(:disabled), .pin[aria-current="true"] { background: #fff; }
+    .pin.addressed { font-size: 16px; }
+    .draft-pin { pointer-events: none; opacity: .85; }
     .tip, .toast { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); text-align: center; border: 1px solid #464649; border-radius: 4px; padding: 6px 9px; background: var(--bg); font-size: 12px; box-shadow: 0 4px 12px #0005; }
     .tip { bottom: 69px; }
     .toast { bottom: 108px; overflow-wrap: anywhere; }
@@ -96,7 +98,7 @@
   const ui = document.createElement('div');
   ui.className = 'ui';
   ui.innerHTML = `
-    <div class="shield" hidden></div><canvas aria-hidden="true"></canvas><div class="pins"></div>
+    <div class="shield" hidden></div><canvas aria-hidden="true"></canvas><div class="pins"><span class="pin draft-pin" aria-hidden="true" hidden>+</span><div class="saved-pins"></div></div>
     <section class="inbox" aria-labelledby="niro-inbox" hidden>
       <header><h2 id="niro-inbox">Annotations</h2><button data-act="close" aria-label="Close inbox">×</button></header>
       <div class="page-context"><span class="site"></span><span class="page-count"></span></div>
@@ -146,6 +148,7 @@
   const shield = $('.shield'), canvas = $('canvas'), ctx = canvas.getContext('2d');
   const inbox = $('.inbox'), editor = $('.editor'), notes = $('.notes'), textarea = $('textarea');
   const menu = $('.menu'), toast = $('.toast'), pins = $('.pins');
+  const savedPins = $('.saved-pins'), draftPin = $('.draft-pin');
   const view = { notes: [], undo: false, running: false, canRun: false };
   let mode = '', page = '', selected = '', draft, points = [], hover, socket, refreshId = 0, toastTimer, drawnFrame;
   let status = 'Connecting…';
@@ -241,7 +244,7 @@
     $('.status').textContent = status;
     $('.tip').textContent = mode === 'comment' ? 'Click an element to add a comment'
       : mode === 'pen' ? 'Draw a circle, arrow, underline, or freehand stroke' : '';
-    const count = view.notes.filter(note => ['draft', 'failed', 'undone'].includes(note.status)).length;
+    const count = view.notes.filter(note => note.sendable).length;
     btn('send').disabled = !view.canRun || !count || view.running || submitting;
     btn('send').textContent = count ? 'Send ' + count : 'Send';
     if (view.canRun && !view.running && !count && !submitting) $('.status').textContent = status + ' · Save a note to send';
@@ -256,44 +259,51 @@
     showInbox();
     renderNotes(id);
     const note = noteById(selected);
-    if (note) {
-      const point = position(note);
+    if (note && note.reviewState !== 'resolved') {
+      const point = position(note.anchor);
       if (point.y < 40 || point.y > innerHeight - 80) scrollBy({ top: point.y - innerHeight * 0.45, behavior: 'smooth' });
     }
   }
 
   function renderNotes(focusId) {
+    const focusedId = focusId ?? shadow.activeElement?.closest('.note')?.dataset.id;
     notes.replaceChildren();
-    pins.replaceChildren();
+    savedPins.replaceChildren();
     if (!view.notes.length) {
       const empty = create('div', 'empty');
       empty.append(create('strong', '', 'No annotations yet'), create('span', '', 'Use Comment to pin a note or Pen to mark an area.'));
       notes.append(empty);
     }
     let focus;
-    view.notes.forEach((note, index) => {
-      const number = String(index + 1);
+    for (const note of view.notes) {
+      const addressed = note.reviewState !== 'open';
+      const marker = addressed ? '✓' : String(note.number);
+      const label = addressed ? note.reviewState : note.status;
       const title = note.thread[0].text;
       const card = create('article', 'note' + (selected === note.id ? ' selected' : ''));
+      card.dataset.id = note.id;
       const open = create('button', 'noteToggle');
       open.type = 'button';
       open.setAttribute('aria-expanded', String(selected === note.id));
       const row = create('span', 'noteTitle');
-      row.append(create('span', 'number', number), create('strong', '', title.length > 110 ? title.slice(0, 107) + '…' : title));
-      open.append(row, create('span', 'metadata', note.status + ' · ' + note.kind + ' · ' + (note.targets[0]?.selector || 'blank')));
+      const badge = create('span', 'number', marker);
+      if (addressed) badge.title = 'Note ' + note.number;
+      row.append(badge, create('strong', '', title.length > 110 ? title.slice(0, 107) + '…' : title));
+      open.append(row, create('span', 'metadata', label + ' · ' + note.kind + ' · ' + (note.targets[0]?.selector || 'blank')));
       open.onclick = () => selectNote(note.id);
-      if (focusId === note.id) focus = open;
+      if (focusedId === note.id) focus = open;
       card.append(open);
       if (selected === note.id) card.append(noteDetails(note));
       notes.append(card);
-      const pin = create('button', 'pin', number);
+      if (note.reviewState === 'resolved') continue;
+      const pin = create('button', addressed ? 'pin addressed' : 'pin', marker);
       pin.dataset.id = note.id;
       pin.title = title;
-      pin.setAttribute('aria-label', 'Note ' + number + ': ' + title);
+      pin.setAttribute('aria-label', 'Note ' + note.number + ', ' + label + ': ' + title);
       pin.setAttribute('aria-current', String(selected === note.id));
       pin.onclick = () => selectNote(note.id);
-      pins.append(pin);
-    });
+      savedPins.append(pin);
+    }
     if (focus) focus.focus({ preventScroll: true });
     scheduleDraw();
   }
@@ -320,13 +330,24 @@
     const actions = create('div', 'actions');
     const reply = create('button', '', 'Reply');
     const remove = create('button', '', 'Delete');
-    reply.disabled = remove.disabled = ['queued', 'running'].includes(note.status);
+    const processing = ['queued', 'running'].includes(note.status);
+    reply.disabled = remove.disabled = processing;
     reply.onclick = () => {
       if (draft) return notify('Save or cancel the current note first.');
       openDraft({ reply: note.id, targets: note.targets });
     };
     remove.onclick = () => operate('delete', { id: note.id });
     actions.append(reply, remove);
+    if (!processing) {
+      const label = { open: 'Mark addressed', addressed: 'Resolve', resolved: 'Restore pin' }[note.reviewState];
+      const review = create('button', '', label);
+      review.dataset.review = note.reviewState;
+      review.onclick = () => operate('review', {
+        id: note.id,
+        state: note.reviewState === 'addressed' ? 'resolved' : 'addressed'
+      });
+      actions.append(review);
+    }
     detail.append(actions);
     return detail;
   }
@@ -342,7 +363,7 @@
     $('.attachment').hidden = true;
     btn('capture').hidden = btn('attach').hidden = Boolean(next.reply);
     showInbox();
-    textarea.focus();
+    textarea.focus({ preventScroll: true });
     scheduleDraw();
   }
 
@@ -377,24 +398,36 @@
 
   function draw() {
     drawnFrame = 0;
+    if (collapsed) return;
+    const width = host.clientWidth, height = host.clientHeight;
+    if (!width || !height) return;
+    const box = host.getBoundingClientRect();
+    const scaleX = box.width / width || 1, scaleY = box.height / height || 1;
     const ratio = window.devicePixelRatio || 1;
-    const width = Math.round(innerWidth * ratio), height = Math.round(innerHeight * ratio);
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
+    const pixelsWide = Math.round(width * ratio), pixelsHigh = Math.round(height * ratio);
+    if (canvas.width !== pixelsWide || canvas.height !== pixelsHigh) {
+      canvas.width = pixelsWide;
+      canvas.height = pixelsHigh;
     }
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    const local = stroke => stroke.map(point => ({ x: point.x - scrollX, y: point.y - scrollY }));
+    ctx.resetTransform();
+    ctx.clearRect(0, 0, pixelsWide, pixelsHigh);
+    ctx.setTransform(ratio / scaleX, 0, 0, ratio / scaleY, -box.left * ratio / scaleX, -box.top * ratio / scaleY);
+    const place = (pin, anchorPoint) => {
+      const point = position(anchorPoint);
+      const x = (point.x - box.left) / scaleX, y = (point.y - box.top) / scaleY;
+      pin.hidden = x < 0 || y < 0 || x > width || y > height;
+      pin.style.left = x + 'px';
+      pin.style.top = y + 'px';
+    };
     for (const note of view.notes) {
-      const pin = pins.querySelector('[data-id="' + note.id + '"]');
-      const point = position(note);
-      pin.hidden = point.x < 0 || point.y < 0 || point.x > innerWidth || point.y > innerHeight;
-      pin.style.left = point.x + 'px';
-      pin.style.top = point.y + 'px';
-      line(local(note.stroke), selected === note.id);
+      if (note.reviewState === 'resolved') continue;
+      const pin = savedPins.querySelector('[data-id="' + note.id + '"]');
+      place(pin, note.anchor);
+      if (note.reviewState === 'open') line(note.stroke.map(position), selected === note.id);
     }
-    if (draft?.stroke) line(local(draft.stroke), true);
+    if (draft?.anchor) place(draftPin, draft.anchor);
+    else draftPin.hidden = true;
+    if (draft?.stroke) line(draft.stroke.map(position), true);
     line(points, true);
     if (hover && mode === 'comment' && hover.isConnected) {
       const rect = hover.getBoundingClientRect();
@@ -432,7 +465,7 @@
     if (mode === 'comment') {
       const target = pick(point.x, point.y);
       const details = identify(target);
-      openDraft({ kind: 'comment', anchor: anchor(point, [target]), targets: details ? [details] : [], viewport: viewport() });
+      openDraft({ kind: 'comment', anchor: anchor(point), targets: details ? [details] : [], viewport: viewport() });
     } else if (mode === 'pen' && points.length) {
       points.push(point);
       if (points.length < 3 || points.every(other => Math.hypot(other.x - point.x, other.y - point.y) < 6)) {
@@ -442,9 +475,9 @@
       }
       const shape = classify(points);
       const matches = match(points, shape, pick, identify);
-      const stroke = points.map(other => ({ x: other.x + scrollX, y: other.y + scrollY }));
+      const stroke = points.map(anchor);
       openDraft({
-        kind: shape.kind, anchor: anchor(shape.tip || point, matches.map(item => item.element)),
+        kind: shape.kind, anchor: anchor(shape.tip || point),
         targets: matches.map(item => item.target), viewport: viewport(), stroke
       });
     }
