@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-niro-demo>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101010">
+  <title>Niro · Demo workspace</title>
+  <link rel="stylesheet" href="/demo.css">
+  <script defer src="/demo.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="identity" href="/" aria-label="Niro demo home"><span class="logo">n</span><span>niro<span class="dim"> / </span> <span class="workspace">demo</span></span></a>
+    <nav aria-label="Demo navigation">
+      <a href="#preview">Preview</a>
+      <a href="#shortcuts">Shortcuts</a>
+    </nav>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="demo-title">
+      <p class="label"><span class="led"></span> LOCAL DEMO</p>
+      <h1 id="demo-title">Give feedback<br>in context<span class="dim">.</span></h1>
+      <p class="description">Leave a note on an element or draw directly on the page. Each annotation keeps the element and layout you were looking at.</p>
+      <a class="jump" href="#preview">Try the sample interface <span aria-hidden="true">↓</span></a>
+    </section>
+    <section id="preview" class="preview" aria-labelledby="preview-title">
+      <header class="preview-header">
+        <div><span class="label">SAMPLE INTERFACE</span><h2 id="preview-title">Activity</h2></div>
+        <div class="ranges" role="group" aria-label="Date range">
+          <button type="button" data-range="week" aria-pressed="true">7 days</button>
+          <button type="button" data-range="month" aria-pressed="false">30 days</button>
+        </div>
+      </header>
+      <div class="activity">
+        <div class="activity-chart">
+          <div class="activity-stats"><div><p>Visits</p><strong id="visits">8,420</strong></div><span id="delta">↑ 12.4%</span></div>
+          <div class="bars" role="img" aria-label="Visits by weekday"></div>
+          <div class="days" aria-hidden="true"></div>
+        </div>
+        <aside class="detail" aria-labelledby="detail-title">
+          <h3 id="detail-title">Top pages</h3>
+          <dl>
+            <div><dt>Overview</dt><dd id="overview">4,120</dd></div>
+            <div><dt>Projects</dt><dd id="projects">2,840</dd></div>
+            <div><dt>Settings</dt><dd id="settings">1,460</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+    <section class="key-guide" id="shortcuts" aria-labelledby="shortcuts-title">
+      <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+      <ul><li><kbd>C</kbd> Comment</li><li><kbd>P</kbd> Pen</li><li><kbd>I</kbd> Inbox</li><li><kbd>Esc</kbd> Exit tool</li></ul>
+    </section>
+  </main>
+</body>
+</html>

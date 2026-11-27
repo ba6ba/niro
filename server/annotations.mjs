@@ -1,0 +1,64 @@
+import { randomUUID } from 'node:crypto';
+
+const geometry = new Set(['comment', 'circle', 'arrow', 'underline', 'scribble']);
+const finite = (value, max = 10_000_000) => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= max;
+const string = (value, max) => typeof value === 'string' ? value.slice(0, max) : '';
+const message = value => {
+  const text = string(value, 3000).trim();
+  if (!text) throw new Error('Write a note first.');
+  return { text, createdAt: new Date().toISOString() };
+};
+
+function point(value) {
+  if (!finite(value?.x) || !finite(value?.y)) throw new Error('The annotation position is invalid.');
+  return { x: value.x, y: value.y };
+}
+
+export function pageId(raw) {
+  if (typeof raw !== 'string' || raw.length > 3000) throw new Error('The page URL is invalid.');
+  let page;
+  try { page = new URL(raw); } catch { throw new Error('The page URL is invalid.'); }
+  if (!['http:', 'https:'].includes(page.protocol) || page.username || page.password) throw new Error('Choose an HTTP or HTTPS page.');
+  return page.origin + page.pathname;
+}
+
+export async function addNote(store, page, input) {
+  const { kind, viewport } = input;
+  if (!geometry.has(kind)) throw new Error('The annotation type is invalid.');
+  const anchor = point(input.anchor);
+  if (finite(input.anchor.rx, 5) && finite(input.anchor.ry, 5)) Object.assign(anchor, { rx: input.anchor.rx, ry: input.anchor.ry });
+  if (!finite(viewport?.width, 20000) || !finite(viewport?.height, 20000) || viewport.width < 1 || viewport.height < 1) {
+    throw new Error('The capture viewport is invalid.');
+  }
+  const targets = (Array.isArray(input.targets) ? input.targets : []).slice(0, 12).filter(target => typeof target?.selector === 'string')
+    .map(target => ({
+      selector: string(target.selector, 1200), text: string(target.text, 300), html: string(target.html, 1200),
+      tag: string(target.tag, 50), keys: (Array.isArray(target.keys) ? target.keys : []).slice(0, 8).map(value => string(value, 100))
+    }));
+  const stroke = kind === 'comment' ? [] : (Array.isArray(input.stroke) ? input.stroke : []).slice(0, 1200).map(point);
+  if (kind !== 'comment' && stroke.length < 2) throw new Error('Draw a longer stroke.');
+  const id = randomUUID();
+  const note = {
+    id, kind, page, anchor, targets, stroke, thread: [message(input.text)], status: 'draft',
+    viewport: { width: viewport.width, height: viewport.height }
+  };
+  if (input.shot) note.shot = await store.saveShot(id, input.shot);
+  await store.update(state => { state.notes.push(note); });
+  return note;
+}
+
+export async function updateNote(store, page, input, operation) {
+  return store.update(state => {
+    const note = state.notes.find(item => item.id === input.id && item.page === page);
+    if (!note) throw new Error('This note is no longer available.');
+    if (['queued', 'running'].includes(note.status)) throw new Error('Wait for this note to finish.');
+    if (operation === 'delete') {
+      state.notes = state.notes.filter(item => item !== note);
+      return;
+    }
+    if (note.thread.length >= 25) throw new Error('This thread is full. Add a new annotation to continue.');
+    note.thread.push(message(input.text));
+    Object.assign(note, { status: 'draft', summary: '' });
+    return note;
+  });
+}

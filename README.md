@@ -1,0 +1,74 @@
+# Niro
+
+Comment or draw on a running web app. Niro saves each annotation with the element, the page, and the viewport where you made it. From the inbox, send the notes to your coding agent or export them as Markdown with their screenshots.
+
+Niro uses Node.js and vanilla JavaScript. There is no frontend build step. [UITalk](https://github.com/haytham-breaka/uitalk) inspired the local proxy and in-page workflow.
+
+## Try the demo
+
+Requires Node.js 22 or later. Git is required for source editing and undo.
+
+```sh
+cd ~/niro
+npm ci
+npm start
+```
+
+Open the URL it prints. The demo lets you make and export real notes. It starts in export mode, so it can run without model credentials.
+
+## Annotate your project
+
+Start your app's dev server as usual. From the root of its Git checkout, run:
+
+```sh
+~/niro/bin/niro --target http://127.0.0.1:5173
+```
+
+Open the URL printed by Niro. Use **C** to place a comment, **P** to draw, and **I** to open the inbox. In Comment mode you can also focus an element with the keyboard and press **Enter**. Press **Esc** to exit the active tool.
+
+- **Comment** captures the element's selector and source-search hints. Click open page space to make a note marked `blank`.
+- **Pen** uses a circle to find enclosed elements, an arrow to target its tip, and an underline to find the text above it. Freehand strokes capture elements along the path.
+- **Inbox** shows the notes on the current page. Open a note to review its layout, show its screenshot, add a follow-up, or delete it.
+- **Screenshot** captures a browser tab with permission, or the active tab when using the extension. **Attach image** accepts PNG and JPEG files up to 4 MB.
+- **Send** queues the page's drafts. The agent receives the captured viewport and any detected width breakpoints. Blank annotations and requests the agent cannot resolve get **Not enough context**.
+- **Undo** restores the files from the latest applied batch. If a file changed after the batch, Niro reports the conflict before restoring any files.
+- **Export** saves a `notes.md` file and its screenshot folder under `.niro/exports/`. The report contains a ready-to-use agent prompt for each note.
+
+Niro stores notes and screenshots under `.niro/` in the selected project. Add that directory to your local Git excludes if you want to keep it out of `git status`. Source snapshots use private `refs/niro/` references and preserve your branch and index.
+
+## Use the Chrome extension on a deployed page
+
+1. Run `~/niro/bin/niro --extension` from the directory where you want to save the notes.
+2. Open `chrome://extensions`, turn on Developer mode, and load the unpacked directory printed by Niro.
+3. Open the site. Click Niro in the Chrome toolbar, paste the pairing link from the terminal, and choose **Annotate this tab**.
+
+Extension-only sessions default to export mode and work in a directory without Git. To send notes about a deployed page to a local checkout, run the command from that checkout with an explicit `--agent` mode. To also proxy a local version of the app, pass `--target`. Pair again after restarting Niro.
+
+## Choose an agent
+
+| Mode | Setup |
+| --- | --- |
+| `builtin` | Default for a dev server. Use a recent Claude Code release and sign in through the Claude CLI. |
+| `adapter` | Set `NIRO_API_URL` to a full OpenAI-compatible chat completions URL, `NIRO_MODEL` to the model name, and `NIRO_API_KEY` if the endpoint requires one. Local HTTP endpoints are supported. Add `--vision` to pass captured screenshots to a compatible model. |
+| `opencode` | Use OpenCode 2.x with a configured provider. Pass `--model provider/model` to select a model. |
+| `mcp` | Start with `--agent mcp` and add the stdio server below to your MCP client. |
+| `none` | Use the annotation and Markdown export workflow without an agent. |
+
+Niro gives these integrations tools to list, search, read, and stage exact replacements in the project's existing text source files. An MCP client can retrieve the current sent note with `niro_next`, use its job ID for the file tools, and complete it with `niro_finish`.
+
+```json
+{
+  "mcpServers": {
+    "niro": {
+      "command": "/absolute/path/to/niro/bin/niro-mcp",
+      "args": ["--root", "/absolute/path/to/your/project"]
+    }
+  }
+}
+```
+
+The proxy is for loopback development origins. Use the Chrome extension for deployed pages and pages whose browser policies prevent proxy injection. Annotation scope is the top-level page and its pathname. Use one bridge per project directory.
+
+## Development
+
+Run `npm test` for geometry, bridge, adapter, undo, export, and MCP integration checks. The test suite starts local servers on ephemeral ports.

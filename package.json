@@ -1,0 +1,10 @@
+{
+  "name": "niro",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "niro": "bin/niro", "niro-mcp": "bin/niro-mcp" },
+  "scripts": { "start": "node bin/niro --demo", "test": "node --test" },
+  "dependencies": { "ws": "8.21.3" }
+}
