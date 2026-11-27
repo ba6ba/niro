@@ -1,5 +1,8 @@
 (() => {
   const ignored = new Set(['HTML', 'BODY', 'SCRIPT', 'STYLE', 'NOSCRIPT', 'HEAD']);
+  const layerSelector = 'dialog, [role="dialog"], [role="alertdialog"]';
+  const openLayerSelector = 'dialog[open], [role="dialog"], [role="alertdialog"]';
+  const unavailableLayer = '[hidden], [inert], [aria-hidden="true"], [data-state="closed"]';
   const surfaces = /^(main|section|article|aside|header|footer|nav|div|form|ul|ol)$/;
   const privateContent = 'input,textarea,select,[contenteditable],[data-niro-private]';
   const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
@@ -46,7 +49,12 @@
   function pick(x, y, { allowContainer = false } = {}) {
     const element = document.elementsFromPoint(x, y).find(node => node.id !== 'niro-overlay' && !ignored.has(node.tagName));
     if (!element || element.closest('[data-niro-private]')) return null;
-    if (!allowContainer && surfaces.test(element.localName) && !element.matches('[role="button"],[tabindex]')) {
+    const layer = element.closest(openLayerSelector);
+    if (layer === element) {
+      const rect = layer.getBoundingClientRect();
+      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return null;
+    }
+    if (!allowContainer && !layer && surfaces.test(element.localName) && !element.matches('[role="button"],[tabindex]')) {
       const touchesText = [...element.childNodes].some(node => {
         if (node.nodeType !== Node.TEXT_NODE || !text(node.textContent)) return false;
         const range = document.createRange();
@@ -66,5 +74,66 @@
     return { x: point.x - scrollX, y: point.y - scrollY };
   }
 
-  globalThis.NiroDOM = { identify, pick, anchor, position };
+  function watchDialogs(host, moved) {
+    const root = document.documentElement;
+    const canRaise = typeof host.showPopover === 'function';
+    let queued = false;
+
+    function mount() {
+      queued = false;
+      const focused = document.activeElement === host ? null : document.activeElement?.closest(openLayerSelector);
+      const native = focused?.closest('dialog:modal') ?? [...document.querySelectorAll('dialog:modal')].at(-1);
+      const layers = [...document.querySelectorAll(openLayerSelector)].filter(layer => (
+        (!native || native.contains(layer)) && !layer.closest(unavailableLayer)
+        && layer.getClientRects().length && getComputedStyle(layer).visibility === 'visible'
+      ));
+      const modalLayers = layers.filter(layer => layer === native || layer.getAttribute('aria-modal') === 'true'
+        || layer.getAttribute('data-state') === 'open');
+      const available = modalLayers.length ? modalLayers : layers;
+      const layer = available.includes(focused) ? focused : available.at(-1) ?? native;
+      const parent = layer && (canRaise || native) ? layer : root;
+      const changingParent = host.parentElement !== parent || !host.isConnected;
+      if (changingParent && canRaise && host.matches(':popover-open')) host.hidePopover();
+      if (changingParent) {
+        parent.append(host);
+        if (layer) {
+          host.removeAttribute('aria-hidden');
+          host.removeAttribute('inert');
+        }
+      }
+      if (parent !== root && canRaise) {
+        host.popover = 'manual';
+        if (!host.matches(':popover-open')) {
+          try { host.showPopover(); } catch { /* The dialog can close during mounting. */ }
+        }
+      } else {
+        host.removeAttribute('popover');
+      }
+      if (changingParent) moved();
+    }
+
+    function sync() {
+      if (queued) return;
+      queued = true;
+      queueMicrotask(mount);
+    }
+
+    const containsLayer = node => node instanceof Element && node !== host && (node.matches(layerSelector) || node.querySelector(layerSelector));
+    new MutationObserver(records => {
+      if (!host.isConnected || records.some(record => {
+        if (record.type === 'childList') return [...record.addedNodes, ...record.removedNodes].some(containsLayer);
+        return record.target === host.parentElement || record.target.matches(layerSelector)
+          || (['hidden', 'inert', 'aria-hidden'].includes(record.attributeName) && containsLayer(record.target));
+      })) sync();
+    }).observe(root, {
+      subtree: true, childList: true, attributes: true,
+      attributeFilter: ['open', 'role', 'aria-modal', 'aria-hidden', 'hidden', 'inert', 'data-state', 'class', 'style']
+    });
+    document.addEventListener('toggle', event => {
+      if (event.target instanceof HTMLDialogElement) sync();
+    }, true);
+    mount();
+  }
+
+  globalThis.NiroDOM = { identify, pick, anchor, position, watchDialogs };
 })();

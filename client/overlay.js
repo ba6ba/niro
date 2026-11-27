@@ -9,7 +9,7 @@
   if (!bootstrap && !extension) return;
 
   const config = bootstrap ? JSON.parse(atob(bootstrap.replace(/-/g, '+').replace(/_/g, '/'))) : null;
-  const { identify, pick, anchor, position } = globalThis.NiroDOM;
+  const { identify, pick, anchor, position, watchDialogs } = globalThis.NiroDOM;
   const { classify, match } = globalThis.NiroGeometry;
   const host = document.createElement('div');
   host.id = 'niro-overlay';
@@ -92,7 +92,8 @@
     .pin { position: absolute; display: grid; place-items: center; padding: 0 5px; font: 650 11px var(--mono); color: #171719; background: #dedee0; border: 1px solid #171719; pointer-events: auto; border-radius: 4px; height: 24px; min-width: 24px; transform: translate(-50%, -50%); box-shadow: 0 0 0 1px #dedee0; }
     .pin:hover:not(:disabled), .pin[aria-current="true"] { background: #fff; }
     .pin.addressed { font-size: 16px; }
-    .draft-pin { pointer-events: none; opacity: .85; }
+    .draft-pin, .shield:not([hidden]) ~ .pins .pin { pointer-events: none; }
+    .draft-pin { opacity: .85; }
     .tip, .toast { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); text-align: center; border: 1px solid #464649; border-radius: 4px; padding: 6px 9px; background: var(--bg); font-size: 12px; box-shadow: 0 4px 12px #0005; }
     .tip { bottom: 69px; }
     .toast { bottom: 108px; overflow-wrap: anywhere; }
@@ -162,7 +163,6 @@
   } else {
     shadow.append(style, ui);
   }
-  document.documentElement.append(host);
   const $ = selector => ui.querySelector(selector);
   const shield = $('.shield'), canvas = $('canvas'), ctx = canvas.getContext('2d');
   const inbox = $('.inbox'), notes = $('.notes'), toolbar = $('.toolbar');
@@ -757,6 +757,7 @@
   new ResizeObserver(scheduleDraw).observe(thread);
   window.addEventListener('popstate', refresh);
   extension?.onActivate(() => { setCollapsed(false); showInbox(true); void refresh(); });
+  watchDialogs(host, scheduleDraw);
   render();
   void refresh();
   connect();
