@@ -14,7 +14,7 @@ npm ci
 npm start
 ```
 
-Open the Niro URL shown in the terminal. Enter your project directory and dev server URL, select an agent, and choose **Connect**. **Open annotated app** opens your project through Niro. Save a note before sending it to the agent.
+Open the Niro URL shown in the terminal. Enter your project directory and dev server URL, select an agent, and choose **Connect**. The project directory accepts full paths, file URLs, and paths relative to your home folder. **Open annotated app** opens your project through Niro. Save a note before sending it to the agent.
 
 Select **Export only** to use annotations without model credentials. To connect a deployed page, check **Enable Chrome extension** and follow the pairing instructions shown after connecting.
 

@@ -2,6 +2,7 @@ import { access, realpath, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { repository } from './snapshots.mjs';
 
 const modes = new Set(['builtin', 'adapter', 'opencode', 'mcp', 'none']);
@@ -30,17 +31,39 @@ async function executable(command) {
   return false;
 }
 
-export async function projectConfig(input) {
+async function resolveDirectory(input, base) {
+  let value = input?.trim() || base;
+  if (value.length > 1 && ['"', "'"].includes(value[0]) && value[0] === value.at(-1)) {
+    value = value.slice(1, -1);
+  } else if (path.sep === '/') {
+    value = value.replace(/\\([ \t])/g, '$1');
+  }
+  if (/^file:/i.test(value)) {
+    try { value = fileURLToPath(value); }
+    catch { throw new Error('Enter a local file URL for the project directory.'); }
+  } else if (value === '~' || value.startsWith('~/')) {
+    value = path.join(os.homedir(), value.slice(2));
+  }
+  const attempted = path.resolve(base, value);
+  let directory, info;
+  try {
+    directory = await realpath(attempted);
+    info = await stat(directory);
+  } catch (error) {
+    if (['ENOENT', 'ENOTDIR'].includes(error.code)) throw new Error('Project directory not found at ' + attempted);
+    if (['EACCES', 'EPERM'].includes(error.code)) throw new Error('Niro cannot access the project directory at ' + attempted);
+    throw new Error('Could not open the project directory at ' + attempted + (error.code ? ' (' + error.code + ')' : ''));
+  }
+  if (!info.isDirectory()) throw new Error('The project path points to a file: ' + attempted);
+  return directory;
+}
+
+export async function projectConfig(input, { base = process.cwd() } = {}) {
   const agent = input.agent || process.env.NIRO_AGENT || (input.target ? 'builtin' : 'none');
   if (!modes.has(agent)) throw new Error('Choose a supported agent.');
   if (!input.target && !input.extension) throw new Error('Enter a dev server URL or enable the Chrome extension.');
   const target = input.target ? parseTarget(input.target) : null;
-  const folder = input.root?.startsWith('~/') ? path.join(os.homedir(), input.root.slice(2)) : input.root;
-  let root;
-  try {
-    root = await realpath(folder || process.cwd());
-    if (!(await stat(root)).isDirectory()) throw new Error();
-  } catch { throw new Error('Choose an existing project directory.'); }
+  const root = await resolveDirectory(input.root, base);
   if (agent !== 'none' && !repository(root)) throw new Error('Source editing requires the root of a Git checkout. Choose Export only to use another folder.');
   const command = { builtin: 'claude', opencode: 'opencode' }[agent];
   if (command && !await executable(command)) throw new Error('Install ' + command + ' and add it to PATH, or choose a different agent.');

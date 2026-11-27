@@ -1,4 +1,5 @@
 import http from 'node:http';
+import os from 'node:os';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -81,7 +82,7 @@ export async function startApp(port = 0) {
         return respond(res, 200, { session: null });
       }
       if (session) return respond(res, 409, { error: 'Disconnect the current session before starting another.' });
-      const config = await projectConfig(await settings(req));
+      const config = await projectConfig(await settings(req), { base: os.homedir() });
       if (config.target) {
         if (config.target.port === new URL(origin).port) throw new Error('Enter your dev server URL. This port belongs to Niro.');
         try {

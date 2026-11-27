@@ -8,7 +8,9 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
+import { projectConfig } from '../server/config.mjs';
 import { startApp } from '../server/app.mjs';
 import { startBridge } from '../server/index.mjs';
 import { prepareExtension } from '../server/extension.mjs';
@@ -237,10 +239,12 @@ test('standalone app connects a generic project with an enabled agent and discon
     assert.equal(response.status, expected);
     return response.json();
   };
-  const settings = { root, target: target.origin, agent: 'mcp', model: '', extension: false, vision: false };
+  const settings = { root: pathToFileURL(root).href, target: target.origin, agent: 'mcp', model: '', extension: false, vision: false };
   assert.equal((await call('GET')).session, null);
   await call('POST', settings, 403, { origin: target.origin });
   await call('POST', { ...settings, target: 'https://example.com' }, 400);
+  const missing = path.join(root, 'missing');
+  assert.equal((await call('POST', { ...settings, root: missing }, 400)).error, 'Project directory not found at ' + missing);
   const { session } = await call('POST', settings, 201);
   assert.equal(session.root, root);
   assert.equal(session.target, target.origin);
@@ -256,4 +260,16 @@ test('standalone app connects a generic project with an enabled agent and discon
   await call('POST', settings, 409);
   assert.equal((await call('DELETE')).session, null);
   await assert.rejects(fetch(session.proxyUrl));
+});
+
+test('project configuration resolves copied folder paths and identifies files', async t => {
+  const { root } = await fixture(t);
+  const child = path.join(root, 'My project');
+  await import('node:fs/promises').then(fs => fs.mkdir(child));
+  const config = { extension: true, agent: 'none' };
+  for (const value of ['My project', '"' + child + '"', child.replaceAll(' ', '\\ '), pathToFileURL(child).href]) {
+    const result = await projectConfig({ ...config, root: value }, { base: root });
+    assert.equal(result.root, child);
+  }
+  await assert.rejects(projectConfig({ ...config, root: path.join(root, 'app.css') }), /project path points to a file/);
 });
