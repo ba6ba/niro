@@ -13,7 +13,6 @@
   const { classify, match } = globalThis.NiroGeometry;
   const host = document.createElement('div');
   host.id = 'niro-overlay';
-  host.toggleAttribute('data-demo', document.documentElement.hasAttribute('data-niro-demo'));
   const shadow = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   if (script?.nonce) style.nonce = script.nonce;
@@ -84,13 +83,6 @@
     .toast:empty, .tip:empty { display: none; }
     .menu { position: absolute; right: 0; bottom: calc(100% + 6px); display: grid; min-width: 195px; border: 1px solid #464649; background: var(--bg); padding: 4px; border-radius: 4px; box-shadow: 0 5px 14px #0006; }
     .menu button { text-align: left; }
-    @media (min-width: 1050px) {
-      :host([data-demo]) .inbox { top: 0; right: 0; bottom: 0; max-height: none; border-width: 0 0 0 1px; border-radius: 0; box-shadow: none; }
-      :host([data-demo]) .inbox header { min-height: 54px; }
-      :host([data-demo][data-inbox]) .toolbar,
-      :host([data-demo][data-inbox]) .tip,
-      :host([data-demo][data-inbox]) .toast { left: calc((100% - 338px) / 2); }
-    }
     @media (max-width: 590px) {
       .toolbar { bottom: max(10px, env(safe-area-inset-bottom)); }
       .toolbar kbd { display: none; }
@@ -156,7 +148,7 @@
   let submitting = false;
 
   const currentPage = () => (config?.target || location.origin) + location.pathname;
-  const viewName = () => host.hasAttribute('data-demo') ? 'Release review' : location.host + location.pathname;
+  const viewName = () => new URL(currentPage()).host + location.pathname;
   const btn = name => $('[data-act="' + name + '"]');
   const noteById = id => view.notes.find(note => note.id === id);
   const create = (tag, className, text) => {
@@ -231,7 +223,6 @@
 
   function showInbox(open = true, focus = false) {
     inbox.hidden = !open;
-    host.toggleAttribute('data-inbox', open);
     if (open && focus) btn('close').focus();
     renderControls();
   }
@@ -249,6 +240,7 @@
     const count = view.notes.filter(note => ['draft', 'failed', 'undone'].includes(note.status)).length;
     btn('send').disabled = !view.canRun || !count || view.running || submitting;
     btn('send').textContent = count ? 'Send ' + count : 'Send';
+    if (view.canRun && !view.running && !count && !submitting) $('.status').textContent = status + ' · Save a note to send';
     btn('undo').disabled = !view.undo || view.running || submitting;
     btn('export').disabled = btn('export-menu').disabled = !view.notes.length || submitting;
   }
@@ -611,7 +603,6 @@
   window.addEventListener('resize', scheduleDraw);
   window.addEventListener('popstate', refresh);
   extension?.onActivate(() => { host.hidden = false; showInbox(true); void refresh(); });
-  if (document.documentElement.hasAttribute('data-niro-demo') && innerWidth >= 1050) showInbox(true);
   render();
   void refresh();
   connect();

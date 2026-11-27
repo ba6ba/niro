@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="niro-session" content="APP_SESSION_TOKEN">
+  <meta name="theme-color" content="#161617">
+  <title>Niro</title>
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="app-bar">
+    <span class="wordmark">NIRO</span>
+    <span class="connection" id="connection">Disconnected</span>
+  </header>
+  <main>
+    <section class="setup" aria-labelledby="setup-title">
+      <header class="intro">
+        <h1 id="setup-title">Connect a project</h1>
+        <p id="setup-help">Start your dev server first, then open it through Niro to annotate the page.</p>
+      </header>
+      <form aria-describedby="setup-help">
+        <div class="field">
+          <label for="root">Project directory</label>
+          <div><input name="root" id="root" required placeholder="~/code/my-project" spellcheck="false" autocomplete="off">
+          <p>The folder where Niro saves notes and looks for source files.</p></div>
+        </div>
+        <div class="field">
+          <label for="target">Dev server URL</label>
+          <div><input name="target" id="target" type="url" required placeholder="http://127.0.0.1:3000" spellcheck="false" autocomplete="off">
+          <p id="target-help">Use the local URL printed by your dev server.</p></div>
+        </div>
+        <div class="field">
+          <label for="agent">Agent</label>
+          <div><select id="agent" name="agent">
+            <option value="builtin">Claude Code</option>
+            <option value="opencode">OpenCode</option>
+            <option value="adapter">OpenAI-compatible endpoint</option>
+            <option value="mcp">MCP client</option>
+            <option value="none">Export only</option>
+          </select>
+          <p id="agent-help" aria-live="polite"></p></div>
+        </div>
+        <div class="field" id="model-field" hidden>
+          <label for="model">Model <span>(optional)</span></label>
+          <div><input name="model" id="model" spellcheck="false" autocomplete="off" placeholder="Provider default"></div>
+        </div>
+        <div class="field options">
+          <span>Browser</span>
+          <div>
+            <label class="checkbox"><input name="extension" type="checkbox"> Enable Chrome extension</label>
+            <p>Use the extension to annotate deployed pages directly.</p>
+          </div>
+        </div>
+        <div class="field options" id="vision-field" hidden>
+          <span>Attachments</span>
+          <div><label class="checkbox"><input name="vision" type="checkbox"> Send screenshots to the model</label></div>
+        </div>
+        <footer><button type="submit" class="primary">Connect</button></footer>
+      </form>
+    </section>
+    <section class="session" aria-labelledby="session-title" hidden>
+      <header class="intro">
+        <h1 id="session-title">Project connected</h1>
+        <p>Open your app through Niro, then press <kbd>C</kbd> to comment, <kbd>P</kbd> to draw, or <kbd>I</kbd> for the inbox.</p>
+      </header>
+      <dl id="details"></dl>
+      <section id="extension-settings" hidden aria-labelledby="extension-title">
+        <h2 id="extension-title">Chrome extension</h2>
+        <p>Load the unpacked extension in Chrome, then paste the pairing link in the Niro toolbar popup.</p>
+        <dl>
+          <dt>Unpacked folder</dt><dd><code id="extension-folder"></code></dd>
+          <dt>Pairing link</dt><dd><input id="extension-link" type="password" readonly aria-label="Extension pairing link"><button type="button" id="copy">Copy</button></dd>
+        </dl>
+      </section>
+      <section id="mcp-settings" hidden aria-labelledby="mcp-title">
+        <h2 id="mcp-title">MCP client</h2>
+        <p>Add this stdio server to your MCP client before sending a batch.</p>
+        <pre id="mcp-command"></pre>
+      </section>
+      <footer>
+        <a class="primary" id="open" target="_blank" rel="noopener noreferrer">Open annotated app ↗</a>
+        <button type="button" id="disconnect">Disconnect</button>
+      </footer>
+    </section>
+    <p id="feedback" role="status"></p>
+  </main>
+</body>
+</html>

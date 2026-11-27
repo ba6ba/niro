@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { realpath } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { startBridge } from '../server/index.mjs';
 import { prepareExtension } from '../server/extension.mjs';
-import { startDemo } from '../demo/server.mjs';
+import { projectConfig } from '../server/config.mjs';
+import { startApp } from '../server/app.mjs';
 
 const help = `Niro · annotate a running web app
 
+  niro --app
   niro [--target http://127.0.0.1:5173] [--root .]
   niro --extension [--target http://127.0.0.1:5173]
-  niro --demo
 
   --agent MODE    builtin, adapter, opencode, mcp, or none (default: builtin)
   --model MODEL   Provider model when applicable
@@ -26,49 +26,35 @@ function port(value) {
   return Number(value);
 }
 
+async function serveBridge(values, bridgePort) {
+  if (values.target && values['app-port']) throw new Error('Choose --target or --app-port.');
+  const appPort = values['app-port'] ? port(values['app-port']) : 5173;
+  const target = values.target || (values.extension && !values['app-port'] ? '' : 'http://127.0.0.1:' + appPort);
+  const config = await projectConfig({ ...values, target, port: bridgePort });
+  const extensionFolder = config.extension ? await prepareExtension(config.root) : null;
+  const bridge = await startBridge(config);
+  if (target) console.log('Open ' + bridge.origin);
+  if (extensionFolder) {
+    console.log('Load unpacked in chrome://extensions: ' + extensionFolder);
+    console.log('Paste this link in the Niro extension: ' + bridge.extensionUrl);
+  }
+  if (config.agent === 'mcp') console.log('MCP command: ' + fileURLToPath(new URL('./niro-mcp', import.meta.url)) + ' --root ' + JSON.stringify(config.root));
+  return bridge;
+}
+
 async function main() {
   const { values } = parseArgs({ options: {
     target: { type: 'string' }, root: { type: 'string' }, agent: { type: 'string' },
     model: { type: 'string' }, port: { type: 'string', default: '0' }, 'app-port': { type: 'string' },
-    extension: { type: 'boolean' }, demo: { type: 'boolean' }, vision: { type: 'boolean' },
+    extension: { type: 'boolean' }, app: { type: 'boolean' }, vision: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' }
   } });
   if (values.help) return console.log(help);
   const bridgePort = port(values.port);
-  const agent = values.agent || process.env.NIRO_AGENT || (values.demo || (values.extension && !values.target && !values['app-port']) ? 'none' : 'builtin');
-  if (!['builtin', 'adapter', 'opencode', 'mcp', 'none'].includes(agent)) throw new Error('Choose a supported agent. Run niro --help.');
-  const root = await realpath(values.root || (values.demo ? fileURLToPath(new URL('../', import.meta.url)) : process.cwd()));
-  const apiUrl = process.env.NIRO_API_URL;
-  const model = values.model || process.env.NIRO_MODEL;
-  if (agent === 'adapter' && (!apiUrl || !model)) throw new Error('Set NIRO_API_URL and NIRO_MODEL for the adapter.');
-  if (values.target && values['app-port']) throw new Error('Choose --target or --app-port.');
-  const appPort = values['app-port'] ? port(values['app-port']) : 5173;
-  const target = values.target ? new URL(values.target) : values.extension && !values['app-port'] ? null : new URL('http://127.0.0.1:' + appPort);
-  if (target && (!['http:', 'https:'].includes(target.protocol) || target.username || target.password
-    || !['127.0.0.1', '[::1]', 'localhost'].includes(target.hostname) || target.pathname !== '/' || target.search || target.hash)) {
-    throw new Error('Use a loopback dev server origin. For a deployed site, use --extension.');
-  }
-  const demo = values.demo && await startDemo();
-  let bridge;
-  try {
-    bridge = await startBridge({
-      root, target: demo ? new URL(demo.origin) : target, pageOrigin: demo ? 'http://niro.demo' : undefined, port: bridgePort, extension: values.extension,
-      agent, model, apiUrl, apiKey: process.env.NIRO_API_KEY, vision: values.vision
-    });
-    if (demo || target) console.log('Open ' + bridge.origin);
-    if (values.extension) {
-      console.log('Load unpacked in chrome://extensions: ' + await prepareExtension(root));
-      console.log('Paste this link in the Niro extension: ' + bridge.extensionUrl);
-    }
-    if (agent === 'mcp') console.log('MCP command: ' + fileURLToPath(new URL('./niro-mcp', import.meta.url)) + ' --root ' + JSON.stringify(root));
-  } catch (error) {
-    await bridge?.close();
-    await demo?.close?.();
-    throw error;
-  }
+  const app = values.app ? await startApp(bridgePort) : await serveBridge(values, bridgePort);
+  if (values.app) console.log('Open Niro at ' + app.origin);
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, async () => {
-    await bridge.close();
-    await demo?.close?.();
+    await app.close();
     process.exit(0);
   });
 }

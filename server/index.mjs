@@ -46,7 +46,7 @@ export async function startBridge(config) {
   const { root, target, port, extension } = config;
   const devToken = token(), extensionToken = token(), mcpToken = token();
   const store = await createStore(root);
-  const pageOrigin = config.pageOrigin || target?.origin;
+  const pageOrigin = target?.origin;
   const isRepo = repository(root);
   const canRun = config.agent !== 'none' && isRepo;
   let origin;
@@ -112,7 +112,7 @@ export async function startBridge(config) {
         return json(res, 200, {
           notes: notes.map(note => ({ ...note, layout: layoutFor(note.viewport, widths) })),
           undo: store.read().batches.some(batch => batch.status !== 'undone' && batch.files.length),
-          running: store.read().batches.some(batch => ['queued', 'running'].includes(batch.status)),
+          running: running(),
           canRun, agent: config.agent
         });
       }
@@ -149,7 +149,10 @@ export async function startBridge(config) {
       return json(res, 400, { error: error.message });
     }
   });
+  const upgrades = new Set();
   server.on('upgrade', (req, socket, head) => {
+    upgrades.add(socket);
+    socket.once('close', () => upgrades.delete(socket));
     if (!origin || req.headers.host !== new URL(origin).host || !req.url?.startsWith('/') || req.url.startsWith('//')) return socket.destroy();
     const url = new URL(req.url, origin);
     if (url.pathname !== prefix + 'events') return proxy && !url.pathname.startsWith(prefix) ? proxy.upgrade(req, socket, head) : socket.destroy();
@@ -164,17 +167,25 @@ export async function startBridge(config) {
     server.listen(port, '127.0.0.1', resolve);
   });
   origin = 'http://127.0.0.1:' + server.address().port;
-  if (config.agent === 'mcp') {
-    await atomic(path.join(store.dir, 'bridge.json'), JSON.stringify({ origin, token: mcpToken }));
+  const running = () => store.read().batches.some(batch => ['queued', 'running'].includes(batch.status));
+  function close() {
+    for (const socket of wss.clients) socket.terminate();
+    for (const socket of upgrades) socket.destroy();
+    wss.close();
+    server.closeAllConnections();
+    return new Promise(resolve => server.close(resolve));
+  }
+  try {
+    if (config.agent === 'mcp') {
+      await atomic(path.join(store.dir, 'bridge.json'), JSON.stringify({ origin, token: mcpToken }));
+    }
+  } catch (error) {
+    await close();
+    throw error;
   }
   return {
     origin,
     extensionUrl: extension && origin + '/#' + extensionToken,
-    close() {
-      for (const socket of wss.clients) socket.terminate();
-      wss.close();
-      server.closeAllConnections();
-      return new Promise(resolve => server.close(resolve));
-    }
+    running, close
   };
 }

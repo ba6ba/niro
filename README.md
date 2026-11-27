@@ -4,7 +4,7 @@ Comment or draw on a running web app. Niro saves each annotation with the elemen
 
 Niro uses Node.js and vanilla JavaScript. There is no frontend build step. [UITalk](https://github.com/haytham-breaka/uitalk) inspired the local proxy and in-page workflow.
 
-## Try the demo
+## Run Niro
 
 Requires Node.js 22 or later. Git is required for source editing and undo.
 
@@ -14,9 +14,11 @@ npm ci
 npm start
 ```
 
-Open the URL it prints. The demo lets you make and export real notes. It starts in export mode, so it can run without model credentials.
+Open the Niro URL shown in the terminal. Enter your project directory and dev server URL, select an agent, and choose **Connect**. **Open annotated app** opens your project through Niro. Save a note before sending it to the agent.
 
-## Annotate your project
+Select **Export only** to use annotations without model credentials. To connect a deployed page, check **Enable Chrome extension** and follow the pairing instructions shown after connecting.
+
+## Connect directly from the command line
 
 Start your app's dev server as usual. From the root of its Git checkout, run:
 

@@ -9,6 +9,7 @@ import { createInterface } from 'node:readline';
 import os from 'node:os';
 import path from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
+import { startApp } from '../server/app.mjs';
 import { startBridge } from '../server/index.mjs';
 import { prepareExtension } from '../server/extension.mjs';
 import { git } from '../server/snapshots.mjs';
@@ -215,4 +216,44 @@ test('MCP stdio client completes a queued note through scoped file tools', async
   assert.deepEqual(await tool('finish', { ...args, status: 'applied', summary: 'Updated title sizing.' }), { accepted: true });
   await waitFor(async () => (await client('state')).notes[0].status === 'applied');
   assert.match(await readFile(source, 'utf8'), /40px/);
+});
+
+test('standalone app connects a generic project with an enabled agent and disconnects cleanly', async t => {
+  const { root } = await fixture(t);
+  const target = await listen(t, (req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end('<html><head><title>Fixture</title></head><body>Fixture</body></html>');
+  });
+  const app = await startApp();
+  t.after(() => app.close());
+  const markup = await (await fetch(app.origin)).text();
+  const token = /name="niro-session" content="([^"]+)"/.exec(markup)[1];
+  const call = async (method, data, expected = 200, headers = {}) => {
+    const response = await fetch(app.origin + '/api/session', {
+      method,
+      headers: { 'x-niro-session': token, ...(data ? { 'content-type': 'application/json' } : {}), ...headers },
+      ...(data ? { body: JSON.stringify(data) } : {})
+    });
+    assert.equal(response.status, expected);
+    return response.json();
+  };
+  const settings = { root, target: target.origin, agent: 'mcp', model: '', extension: false, vision: false };
+  assert.equal((await call('GET')).session, null);
+  await call('POST', settings, 403, { origin: target.origin });
+  await call('POST', { ...settings, target: 'https://example.com' }, 400);
+  const { session } = await call('POST', settings, 201);
+  assert.equal(session.root, root);
+  assert.equal(session.target, target.origin);
+  assert.equal(session.agent, 'mcp');
+  assert.ok(session.mcpCommand.command.endsWith('/niro-mcp'));
+  const proxyMarkup = await (await fetch(session.proxyUrl)).text();
+  assert.match(proxyMarkup, /<title>Fixture<\/title>/);
+  const bootstrap = JSON.parse(Buffer.from(/data-niro="([^"]+)"/.exec(proxyMarkup)[1], 'base64url').toString());
+  const client = api(session.proxyUrl, bootstrap.token, target.origin + '/');
+  assert.equal((await client('state')).canRun, true);
+  await client('notes', annotation());
+  assert.equal((await client('state')).notes[0].status, 'draft');
+  await call('POST', settings, 409);
+  assert.equal((await call('DELETE')).session, null);
+  await assert.rejects(fetch(session.proxyUrl));
 });
