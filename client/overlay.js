@@ -18,7 +18,6 @@
   if (script?.nonce) style.nonce = script.nonce;
   style.textContent = `
     :host { all: initial !important; position: fixed !important; inset: 0 !important; z-index: 2147483647 !important; pointer-events: none !important; color-scheme: dark; }
-    :host([hidden]) { display:none !important; }
     * { box-sizing: border-box; }
     .ui { --bg: #1a1a1c; --raised: #222224; --edge: #373739; --sub: #a5a5a9; --fg: #e9e9eb; --mono: ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--fg); font: 13px/1.45 system-ui, sans-serif; }
     button, textarea { font: inherit; }
@@ -30,15 +29,17 @@
     button.primary:hover:not(:disabled) { background: #f5f5f6; }
     button.primary:disabled { background: #272729; color: #909095; border-color: #39393b; }
     [hidden] { display: none !important; }
-    .toolbar { position: absolute; z-index: 5; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; white-space: nowrap; background: var(--bg); border: 1px solid #464649; border-radius: 5px; padding: 3px; pointer-events: auto; box-shadow: 0 5px 18px #0005; }
+    .toolbar, .launcher { position: absolute; z-index: 5; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; white-space: nowrap; background: var(--bg); border: 1px solid #464649; border-radius: 5px; padding: 3px; pointer-events: auto; box-shadow: 0 5px 18px #0005; }
+    .launcher { min-height: 40px; padding: 0 10px; gap: 9px; }
+    .launcher:hover:not(:disabled) { border-color: #7b7b80; }
+    .launcher .brand { padding: 0; }
     .brand { padding: 0 10px; color: #b7b7bb; font: 650 11px var(--mono); letter-spacing: .08em; }
     .tool { display: flex; align-items: center; gap: 7px; min-height: 35px; }
     .tool[aria-pressed="true"] { background: #353538; border-color: #535356; color: #fff; }
     .toolbar .separator { border-left: 1px solid var(--edge); height: 20px; margin: 0 2px; }
     .count { color: var(--sub); font: 11px var(--mono); }
     .count:empty { display: none; }
-    kbd { color: var(--sub); font: 11px var(--mono); }
-    [data-act="menu"] { min-height: 35px; padding-inline: 10px; font-size: 17px; line-height: 1; }
+    [data-act="menu"], [data-act="collapse"] { min-height: 35px; padding-inline: 10px; font-size: 17px; line-height: 1; }
     .inbox { position: absolute; z-index: 4; right: 16px; top: 16px; bottom: 76px; width: min(338px, calc(100vw - 32px)); max-height: 710px; display: flex; flex-direction: column; pointer-events: auto; background: var(--bg); border: 1px solid #454547; border-radius: 5px; overflow: hidden; box-shadow: 0 8px 24px #0005; }
     .inbox header { display: flex; min-height: 53px; align-items: center; justify-content: space-between; padding: 0 10px 0 15px; border-bottom: 1px solid var(--edge); }
     .inbox h2, .inbox h3, .inbox p { margin: 0; }
@@ -84,8 +85,7 @@
     .menu { position: absolute; right: 0; bottom: calc(100% + 6px); display: grid; min-width: 195px; border: 1px solid #464649; background: var(--bg); padding: 4px; border-radius: 4px; box-shadow: 0 5px 14px #0006; }
     .menu button { text-align: left; }
     @media (max-width: 590px) {
-      .toolbar { bottom: max(10px, env(safe-area-inset-bottom)); }
-      .toolbar kbd { display: none; }
+      .toolbar, .launcher { bottom: max(10px, env(safe-area-inset-bottom)); }
       .tool { padding-inline: 7px; }
       .brand { padding-inline: 6px; }
       .inbox { right: 8px; top: 8px; width: min(338px, calc(100vw - 16px)); bottom: 64px; }
@@ -118,15 +118,19 @@
     </section>
     <div class="tip" role="status"></div>
     <div class="toast" role="status"></div>
-    <nav class="toolbar" aria-label="Niro annotation tools">
+    <button type="button" class="launcher" data-act="expand" aria-label="Expand Niro" aria-controls="niro-toolbar" aria-expanded="false" hidden>
+      <span class="brand">NIRO</span><span aria-hidden="true">+</span>
+    </button>
+    <nav class="toolbar" id="niro-toolbar" aria-label="Niro annotation tools">
       <span class="brand">NIRO</span>
       <span class="separator" aria-hidden="true"></span>
-      <button class="tool" data-act="comment" aria-pressed="false" title="Comment (C)">Comment <kbd aria-hidden="true">C</kbd></button>
-      <button class="tool" data-act="pen" aria-pressed="false" title="Pen (P)">Pen <kbd aria-hidden="true">P</kbd></button>
-      <button class="tool" data-act="inbox" aria-pressed="false" title="Inbox (I)">Inbox <span class="count" aria-hidden="true"></span></button>
+      <button class="tool" data-act="comment" aria-pressed="false">Comment</button>
+      <button class="tool" data-act="pen" aria-pressed="false">Pen</button>
+      <button class="tool" data-act="inbox" aria-pressed="false">Inbox <span class="count" aria-hidden="true"></span></button>
       <span class="separator" aria-hidden="true"></span>
       <button data-act="menu" aria-label="More options" aria-expanded="false">⋯</button>
-      <div class="menu" hidden><button data-act="export-menu">Export notes as Markdown</button><button data-act="hide">Hide Niro</button></div>
+      <button data-act="collapse" aria-label="Collapse Niro" title="Collapse Niro">−</button>
+      <div class="menu" hidden><button data-act="export-menu">Export notes as Markdown</button></div>
     </nav>
   `;
   if (extension && 'adoptedStyleSheets' in shadow) {
@@ -146,6 +150,7 @@
   let mode = '', page = '', selected = '', draft, points = [], hover, socket, refreshId = 0, toastTimer, drawnFrame;
   let status = 'Connecting…';
   let submitting = false;
+  let collapsed = false, restoreInbox = false;
 
   const currentPage = () => (config?.target || location.origin) + location.pathname;
   const viewName = () => new URL(currentPage()).host + location.pathname;
@@ -178,7 +183,6 @@
   }
 
   async function refresh() {
-    if (host.hidden) return;
     const key = currentPage();
     if (key !== page) {
       page = key;
@@ -235,7 +239,7 @@
     $('.page-count').textContent = total + (total === 1 ? ' note' : ' notes');
     $('.site').textContent = viewName();
     $('.status').textContent = status;
-    $('.tip').textContent = mode === 'comment' ? 'Click an element to add a comment · Esc to exit'
+    $('.tip').textContent = mode === 'comment' ? 'Click an element to add a comment'
       : mode === 'pen' ? 'Draw a circle, arrow, underline, or freehand stroke' : '';
     const count = view.notes.filter(note => ['draft', 'failed', 'undone'].includes(note.status)).length;
     btn('send').disabled = !view.canRun || !count || view.running || submitting;
@@ -523,6 +527,30 @@
     event.target.value = '';
   };
 
+  function showMenu(open) {
+    menu.hidden = !open;
+    btn('menu').setAttribute('aria-expanded', String(open));
+    if (open) menu.querySelector('button:not(:disabled)')?.focus();
+  }
+
+  function setCollapsed(next) {
+    if (next === collapsed) return;
+    collapsed = next;
+    $('.toolbar').hidden = canvas.hidden = pins.hidden = toast.hidden = next;
+    btn('expand').hidden = !next;
+    if (next) {
+      restoreInbox = !inbox.hidden;
+      showMenu(false);
+      showInbox(false);
+      modeTo('');
+      btn('expand').focus();
+    } else {
+      showInbox(restoreInbox);
+      (draft && restoreInbox ? textarea : btn('collapse')).focus();
+      scheduleDraw();
+    }
+  }
+
   function act(name) {
     if (name === 'comment' || name === 'pen') {
       if (draft) return notify('Save or cancel the current note first.');
@@ -539,22 +567,15 @@
       cancelDraft();
       btn('close').focus();
     } else if (name === 'menu') {
-      menu.hidden = !menu.hidden;
-      btn('menu').setAttribute('aria-expanded', String(!menu.hidden));
-      if (!menu.hidden) (menu.querySelector('button:not(:disabled)')).focus();
-    } else if (name === 'hide') {
-      menu.hidden = true;
-      btn('menu').setAttribute('aria-expanded', 'false');
-      host.hidden = true;
-      showInbox(false);
-      modeTo('');
+      showMenu(menu.hidden);
+    } else if (name === 'collapse' || name === 'expand') {
+      setCollapsed(name === 'collapse');
     } else if (name === 'attach') {
       $('input[type=file]').click();
     } else if (name === 'capture') {
       capture().catch(error => notify(error.message || 'Screenshot was cancelled.'));
     } else if (name === 'export-menu') {
-      menu.hidden = true;
-      btn('menu').setAttribute('aria-expanded', 'false');
+      showMenu(false);
       btn('menu').focus();
       void operate('export');
     } else {
@@ -566,43 +587,10 @@
     const name = event.target.closest('button[data-act]')?.dataset.act;
     if (name && event.isTrusted) act(name);
   });
-  window.addEventListener('keydown', event => {
-    if (!event.isTrusted || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
-    if (event.key === 'Enter' && mode === 'comment' && !host.hidden) {
-      const element = document.activeElement;
-      const details = identify(element);
-      if (!details) return;
-      const rect = element.getBoundingClientRect();
-      const point = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-      openDraft({ kind: 'comment', anchor: anchor(point, [element]), targets: [details], viewport: viewport() });
-    } else if (event.key === 'Escape' && !host.hidden) {
-      if (!menu.hidden) act('menu');
-      else if (draft) {
-        if (!textarea.value.trim() && !draft.shot) act('cancel');
-        else return;
-      } else if (mode) modeTo('');
-      else if (!inbox.hidden) act('close');
-      else return;
-    } else {
-      if (event.composedPath().some(node => node instanceof Element && node.matches('input,textarea,select,[contenteditable]'))) return;
-      const key = event.key.toLowerCase();
-      if (host.hidden) {
-        if (key !== 'i') return;
-        host.hidden = false;
-        showInbox(true);
-        void refresh();
-      } else if (key === 'p') act('pen');
-      else if (key === 'c') act('comment');
-      else if (key === 'i') act('inbox');
-      else return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-  }, { capture: true });
   window.addEventListener('scroll', scheduleDraw, { passive: true, capture: true });
   window.addEventListener('resize', scheduleDraw);
   window.addEventListener('popstate', refresh);
-  extension?.onActivate(() => { host.hidden = false; showInbox(true); void refresh(); });
+  extension?.onActivate(() => { setCollapsed(false); showInbox(true); void refresh(); });
   render();
   void refresh();
   connect();

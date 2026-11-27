@@ -26,7 +26,7 @@ Start your app's dev server as usual. From the root of its Git checkout, run:
 ~/niro/bin/niro --target http://127.0.0.1:5173
 ```
 
-Open the URL printed by Niro. Use **C** to place a comment, **P** to draw, and **I** to open the inbox. In Comment mode you can also focus an element with the keyboard and press **Enter**. Press **Esc** to exit the active tool.
+Open the URL printed by Niro. Select **Comment**, **Pen**, or **Inbox** in the toolbar. Select an active tool again to exit it. Use **Collapse Niro** to shrink the toolbar to one button and keep your current draft. Select **NIRO** to reopen it.
 
 - **Comment** captures the element's selector and source-search hints. Click open page space to make a note marked `blank`.
 - **Pen** uses a circle to find enclosed elements, an arrow to target its tip, and an underline to find the text above it. Freehand strokes capture elements along the path.
