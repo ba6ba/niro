@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+const penColors = new Set(['red', 'blue', 'yellow', 'white']);
 const geometry = new Set(['comment', 'circle', 'arrow', 'underline', 'scribble']);
 const finite = (value, max = 10_000_000) => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= max;
 const string = (value, max) => typeof value === 'string' ? value.slice(0, max) : '';
@@ -49,6 +50,7 @@ export async function addNote(store, page, input) {
     id, kind, page, anchor, targets, stroke, thread: [message(input.text)], status: 'draft',
     viewport: { width: viewport.width, height: viewport.height }
   };
+  if (kind !== 'comment') note.color = penColors.has(input.color) ? input.color : 'white';
   if (input.shot) note.shot = await store.saveShot(id, input.shot);
   await store.update(state => {
     note.number = (state.noteSequences[page] ?? 0) + 1;

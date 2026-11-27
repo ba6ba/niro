@@ -11,7 +11,7 @@
 [hidden] { display: none !important; }
 body { margin: 0; }
 .app-bar { min-height: 49px; padding: 0 23px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid var(--line); background: #1b1b1d; }
-.wordmark { font: 650 12px var(--mono); letter-spacing: .1em; }
+.wordmark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: #e8e8e9; color: #1c1c1e; font: 800 17px/1 system-ui, sans-serif; }
 .connection { border-left: 1px solid #434347; padding-left: 15px; color: var(--sub); font-size: 12px; }
 main { max-width: 750px; margin: 0 auto; padding: 55px 28px 48px; }
 h1, h2, p { margin: 0; }

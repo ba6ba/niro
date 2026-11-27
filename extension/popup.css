@@ -1,7 +1,7 @@
 :root { color-scheme: dark; font: 13px/1.45 system-ui, sans-serif; background: #1a1a1c; color: #e9e9eb; }
 body { width: 302px; margin: 0; padding: 15px; }
 header { display: flex; align-items: center; padding-bottom: 11px; margin-bottom: 12px; border-bottom: 1px solid #373739; }
-h1 { margin: 0; font: 650 12px ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
+h1 { display: grid; place-items: center; width: 26px; height: 26px; margin: 0; border-radius: 6px; background: #e8e8e9; color: #1c1c1e; font: 800 17px/1 system-ui, sans-serif; }
 form { display: grid; gap: 7px; }
 input, button { font: inherit; border-radius: 4px; padding: 7px 9px; border: 1px solid #4b4b4e; }
 input { min-width: 0; background: #141415; color: #ededee; }

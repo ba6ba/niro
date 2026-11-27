@@ -29,17 +29,28 @@
     button.primary:hover:not(:disabled) { background: #f5f5f6; }
     button.primary:disabled { background: #272729; color: #909095; border-color: #39393b; }
     [hidden] { display: none !important; }
-    .toolbar, .launcher { position: absolute; z-index: 7; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; white-space: nowrap; background: var(--bg); border: 1px solid #464649; border-radius: 5px; padding: 3px; pointer-events: auto; box-shadow: 0 5px 18px #0005; }
-    .launcher { min-height: 40px; padding: 0 10px; gap: 9px; }
-    .launcher:hover:not(:disabled) { border-color: #7b7b80; }
-    .launcher .brand { padding: 0; }
-    .brand { padding: 0 10px; color: #b7b7bb; font: 650 11px var(--mono); letter-spacing: .08em; }
-    .tool { display: flex; align-items: center; gap: 7px; min-height: 35px; }
-    .tool[aria-pressed="true"] { background: #353538; border-color: #535356; color: #fff; }
-    .toolbar .separator { border-left: 1px solid var(--edge); height: 20px; margin: 0 2px; }
-    .count { color: var(--sub); font: 11px var(--mono); }
+    .toolbar, .launcher { position: absolute; z-index: 7; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 3px; white-space: nowrap; background: #242426; border: 1px solid #626267; border-radius: 12px; padding: 4px; pointer-events: auto; box-shadow: inset 0 1px #ffffff19, 0 0 0 1px #111b, 0 9px 26px #0007; }
+    .brand { display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px; margin: 0 3px; border: 1px solid #77777b; border-radius: 7px; background: #e8e8e9; color: #1c1c1e; font: 800 18px/1 system-ui, sans-serif; }
+    .launcher { min-height: 40px; padding: 4px 8px 4px 4px; gap: 4px; }
+    .launcher:hover:not(:disabled) { border-color: #aaaab0; background: #333336; }
+    .tool { display: inline-flex; place-items: center; justify-content: center; gap: 5px; min-width: 34px; min-height: 34px; padding: 4px 7px; border-radius: 7px; }
+    .tool:hover:not(:disabled) { background: #3b3b3e; }
+    .tool[aria-pressed="true"], .tool[aria-expanded="true"] { background: #414145; border-color: #85858a; color: #fff; box-shadow: inset 0 1px #ffffff16; }
+    .toolbar .separator { border-left: 1px solid #4b4b4e; height: 20px; margin: 0 1px; }
+    .count { color: inherit; opacity: .82; font: 11px var(--mono); }
     .count:empty { display: none; }
-    [data-act="menu"], [data-act="collapse"] { min-height: 35px; padding-inline: 10px; font-size: 17px; line-height: 1; }
+    .bubble-icon { position: relative; width: 15px; height: 12px; border: 1.5px solid currentColor; border-radius: 4px; }
+    .bubble-icon::after { position: absolute; content: ""; width: 4px; height: 4px; left: 2px; bottom: -3px; background: inherit; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: skewY(-36deg); }
+    .inbox-icon { width: 15px; height: 12px; border: 1.5px solid currentColor; border-top-width: 3px; border-radius: 2px; }
+    .send-icon { width: 16px; height: 16px; background: currentColor; clip-path: polygon(0 40%, 100% 0, 72% 100%, 42% 61%, 77% 24%, 33% 54%); }
+    .send { min-width: 62px; padding-inline: 8px; }
+    .pen-group { display: flex; position: relative; align-items: center; }
+    .pen-group > .tool:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .pen-group > .tool:nth-child(2) { min-width: 21px; padding-inline: 3px; border-left-color: #4b4b4e; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    .chevron { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-1px) rotate(45deg); }
+    .swatch { display: block; width: 15px; height: 15px; border: 1px solid #ffffff66; border-radius: 50%; background: var(--ink, #fff); }
+    .palette { position: absolute; bottom: calc(100% + 8px); left: 0; display: flex; gap: 3px; border: 1px solid #626267; border-radius: 9px; padding: 4px; background: #242426; box-shadow: 0 5px 16px #0007; }
+    [data-act="menu"], [data-act="collapse"] { font-size: 17px; line-height: 1; }
     .inbox { position: absolute; z-index: 4; right: 16px; top: 16px; bottom: 76px; width: min(338px, calc(100vw - 32px)); max-height: 710px; display: flex; flex-direction: column; pointer-events: auto; background: var(--bg); border: 1px solid #454547; border-radius: 5px; overflow: hidden; box-shadow: 0 8px 24px #0005; }
     .inbox header { display: flex; min-height: 53px; align-items: center; justify-content: space-between; padding: 0 10px 0 15px; border-bottom: 1px solid var(--edge); }
     .inbox h2, .inbox p, .thread h2 { margin: 0; }
@@ -81,7 +92,7 @@
     textarea { display: block; background: #141415; color: var(--fg); border: 1px solid #505053; border-radius: 4px; resize: vertical; min-height: 73px; width: 100%; padding: 8px; }
     .actions, .footer { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
     .actions { margin-top: 6px; }
-    .actions .primary, .footer .primary { margin-left: auto; }
+    .actions .primary { margin-left: auto; }
     .footer { padding: 8px 10px; border-top: 1px solid var(--edge); }
     .status { color: var(--sub); font-size: 11px; padding: 0 13px 10px; overflow-wrap: anywhere; }
     .status:empty { display: none; }
@@ -92,8 +103,11 @@
     .pin { position: absolute; display: grid; place-items: center; padding: 0 5px; font: 650 11px var(--mono); color: #171719; background: #dedee0; border: 1px solid #171719; pointer-events: auto; border-radius: 4px; height: 24px; min-width: 24px; transform: translate(-50%, -50%); box-shadow: 0 0 0 1px #dedee0; }
     .pin:hover:not(:disabled), .pin[aria-current="true"] { background: #fff; }
     .pin.addressed { font-size: 16px; }
-    .draft-pin, .shield:not([hidden]) ~ .pins .pin { pointer-events: none; }
+    .shield:not([hidden]) ~ .pins .pin { pointer-events: none; }
     .draft-pin { opacity: .85; }
+    .spinner { display: block; width: 13px; height: 13px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .75s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
     .tip, .toast { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); text-align: center; border: 1px solid #464649; border-radius: 4px; padding: 6px 9px; background: var(--bg); font-size: 12px; box-shadow: 0 4px 12px #0005; }
     .tip { bottom: 69px; }
     .toast { bottom: 108px; overflow-wrap: anywhere; }
@@ -102,8 +116,11 @@
     .menu button { text-align: left; }
     @media (max-width: 590px) {
       .toolbar, .launcher { bottom: max(10px, env(safe-area-inset-bottom)); }
-      .tool { padding-inline: 7px; }
-      .brand { padding-inline: 6px; }
+      .toolbar, .launcher { gap: 2px; }
+      .tool { min-width: 30px; padding-inline: 5px; }
+      .brand { margin-inline: 2px; }
+      .send { min-width: 34px; }
+      .send-label { display: none; }
       .inbox { right: 8px; top: 8px; width: min(338px, calc(100vw - 16px)); bottom: 64px; }
       .tip { bottom: 59px; }
       .toast { bottom: 95px; }
@@ -112,12 +129,12 @@
   const ui = document.createElement('div');
   ui.className = 'ui';
   ui.innerHTML = `
-    <div class="shield" hidden></div><canvas aria-hidden="true"></canvas><div class="pins"><span class="pin draft-pin" aria-hidden="true" hidden>+</span><div class="saved-pins"></div></div>
+    <div class="shield" hidden></div><canvas aria-hidden="true"></canvas><div class="pins"><button type="button" class="pin draft-pin" data-act="resume-draft" aria-label="Resume draft" hidden>+</button><div class="saved-pins"></div></div>
     <section class="inbox" aria-labelledby="niro-inbox" hidden>
       <header><h2 id="niro-inbox">Annotations</h2><button data-act="close" aria-label="Close inbox">×</button></header>
       <div class="page-context"><span class="site"></span><span class="page-count"></span></div>
       <div class="notes" aria-label="Page notes"></div>
-      <div class="footer"><button data-act="export">Export</button><button data-act="undo">Undo</button><button data-act="send" class="primary" aria-describedby="niro-status">Send</button></div>
+      <div class="footer"><button data-act="export">Export</button><button data-act="undo">Undo</button></div>
       <div class="status" id="niro-status" role="status"></div>
     </section>
     <section class="thread" id="niro-thread" aria-labelledby="niro-thread-title" hidden>
@@ -141,17 +158,22 @@
     <div class="tip" role="status"></div>
     <div class="toast" role="status"></div>
     <button type="button" class="launcher" data-act="expand" aria-label="Expand Niro" aria-controls="niro-toolbar" aria-expanded="false" hidden>
-      <span class="brand">NIRO</span><span aria-hidden="true">+</span>
+      <span class="brand" aria-hidden="true">N</span><span aria-hidden="true">+</span>
     </button>
     <nav class="toolbar" id="niro-toolbar" aria-label="Niro annotation tools">
-      <span class="brand">NIRO</span>
+      <span class="brand" aria-hidden="true">N</span>
       <span class="separator" aria-hidden="true"></span>
-      <button class="tool" data-act="comment" aria-pressed="false">Comment</button>
-      <button class="tool" data-act="pen" aria-pressed="false">Pen</button>
-      <button class="tool" data-act="inbox" aria-pressed="false">Inbox <span class="count" aria-hidden="true"></span></button>
+      <button type="button" class="tool" data-act="comment" aria-pressed="false" aria-label="Comment" title="Comment"><span class="bubble-icon" aria-hidden="true"></span></button>
+      <div class="pen-group">
+        <button type="button" class="tool" data-act="pen" aria-pressed="false" aria-label="Draw in white" title="Draw in white"><span class="swatch" aria-hidden="true"></span></button>
+        <button type="button" class="tool" data-act="palette" aria-expanded="false" aria-controls="niro-palette" aria-label="Choose pen color" title="Choose pen color"><span class="chevron" aria-hidden="true"></span></button>
+        <div class="palette" id="niro-palette" role="group" aria-label="Pen colors" hidden></div>
+      </div>
+      <button type="button" class="tool" data-act="inbox" aria-label="Inbox" title="Inbox" aria-pressed="false"><span class="inbox-icon" aria-hidden="true"></span><span class="count" aria-hidden="true"></span></button>
       <span class="separator" aria-hidden="true"></span>
-      <button data-act="menu" aria-label="More options" aria-expanded="false">⋯</button>
-      <button data-act="collapse" aria-label="Collapse Niro" title="Collapse Niro">−</button>
+      <button type="button" class="tool primary send" data-act="send" aria-label="Send" disabled><span class="send-icon" aria-hidden="true"></span><span class="send-label" aria-hidden="true">Send</span><span class="send-count count" aria-hidden="true"></span></button>
+      <button type="button" class="tool" data-act="menu" aria-label="More options" title="More options" aria-expanded="false">⋯</button>
+      <button type="button" class="tool" data-act="collapse" aria-label="Collapse Niro" title="Collapse Niro">−</button>
       <div class="menu" hidden><button data-act="export-menu">Export notes as Markdown</button></div>
     </nav>
   `;
@@ -168,13 +190,14 @@
   const inbox = $('.inbox'), notes = $('.notes'), toolbar = $('.toolbar');
   const thread = $('.thread'), editor = $('.editor'), textarea = $('textarea');
   const threadDetails = $('.thread-details');
-  const menu = $('.menu'), toast = $('.toast'), pins = $('.pins');
+  const menu = $('.menu'), toast = $('.toast'), pins = $('.pins'), palette = $('.palette');
+  const inks = { red: '#ff5c68', blue: '#5596ff', yellow: '#ffd44d', white: '#fff' };
   const savedPins = $('.saved-pins'), draftPin = $('.draft-pin');
   const view = { notes: [], undo: false, running: false, canRun: false };
   let mode = '', page = '', selected = '', draft, points = [], hover, socket, refreshId = 0, toastTimer, drawnFrame;
   let status = 'Connecting…';
   let submitting = false;
-  let collapsed = false, restoreInbox = false, renderedThread;
+  let collapsed = false, draftPaused = false, penColor = 'white', renderedThread;
 
   const currentPage = () => (config?.target || location.origin) + location.pathname;
   const viewName = () => new URL(currentPage()).host + location.pathname;
@@ -186,6 +209,19 @@
     if (text) node.textContent = text;
     return node;
   };
+  for (const [name, color] of Object.entries(inks)) {
+    const swatch = create('button', 'tool');
+    const dot = create('span', 'swatch');
+    swatch.type = 'button';
+    swatch.dataset.color = name;
+    swatch.title = name;
+    swatch.setAttribute('aria-label', name + ' pen');
+    dot.style.setProperty('--ink', color);
+    dot.setAttribute('aria-hidden', 'true');
+    swatch.append(dot);
+    palette.append(swatch);
+  }
+
   function notify(message, persistent = false) {
     clearTimeout(toastTimer);
     toast.textContent = message;
@@ -220,10 +256,14 @@
       const next = await request('state', null, {}, key);
       if (id !== refreshId) return;
       status = next.canRun ? (next.running ? 'Agent working…' : 'Agent · ' + next.agent) : 'Export mode · Send requires an agent';
+      const previous = noteById(selected);
       const changed = JSON.stringify(view.notes) !== JSON.stringify(next.notes);
       Object.assign(view, next);
       if (changed) {
-        if (selected && !noteById(selected) && !draft) selected = '';
+        const current = noteById(selected);
+        if (previous && (!current || (current.reviewState !== 'open' && current.reviewState !== previous.reviewState))) {
+          pauseThread();
+        }
         renderNotes();
         renderThread();
       }
@@ -249,11 +289,12 @@
     hover = null;
     points = [];
     shield.hidden = !mode;
+    if (next) showPalette(false);
     renderControls();
     scheduleDraw();
   }
 
-  function showInbox(open = true, focus = false) {
+  function showInbox(open, focus = false) {
     inbox.hidden = !open;
     if (open && focus) btn('close').focus();
     renderControls();
@@ -263,24 +304,35 @@
   function renderControls() {
     for (const item of ['comment', 'pen']) btn(item).setAttribute('aria-pressed', String(mode === item));
     btn('inbox').setAttribute('aria-pressed', String(!inbox.hidden));
+    btn('pen').querySelector('.swatch').style.setProperty('--ink', inks[penColor]);
+    btn('pen').title = 'Draw in ' + penColor;
+    btn('pen').setAttribute('aria-label', btn('pen').title);
+    for (const swatch of palette.children) swatch.setAttribute('aria-pressed', String(swatch.dataset.color === penColor));
     const total = view.notes.length;
-    $('.count').textContent = total || '';
+    $('.tool[data-act="inbox"] .count').textContent = total || '';
     $('.page-count').textContent = total + (total === 1 ? ' note' : ' notes');
     $('.site').textContent = viewName();
     $('.status').textContent = status;
     $('.tip').textContent = mode === 'comment' ? 'Click an element to add a comment'
       : mode === 'pen' ? 'Draw a circle, arrow, underline, or freehand stroke' : '';
     const count = view.notes.filter(note => note.sendable).length;
-    btn('send').disabled = !view.canRun || !count || view.running || submitting;
-    btn('send').textContent = count ? 'Send ' + count : 'Send';
+    const send = btn('send');
+    const label = view.running ? 'Agent working' : count ? 'Send ' + count + (count === 1 ? ' note' : ' notes') : 'Send';
+    send.disabled = !view.canRun || !count || view.running || submitting;
+    send.title = !view.canRun ? status : !count && !view.running ? 'Save a note to send' : label;
+    send.setAttribute('aria-label', label);
+    $('.send-label').textContent = view.running ? 'Sending' : 'Send';
+    $('.send-count').textContent = !view.running && count ? count : '';
     if (view.canRun && !view.running && !count && !submitting) $('.status').textContent = status + ' · Save a note to send';
     btn('undo').disabled = !view.undo || view.running || submitting;
     btn('export').disabled = btn('export-menu').disabled = !view.notes.length || submitting;
   }
 
   function selectNote(id, fromInbox = false) {
-    if (draft) return notify('Save or cancel the current note first.');
-    selected = selected === id ? '' : id;
+    if (draft?.reply === id && draftPaused) return resumeDraft();
+    const next = selected === id ? '' : id;
+    pauseThread();
+    selected = next;
     modeTo('');
     if (selected && fromInbox && innerWidth < 750) showInbox(false);
     renderNotes();
@@ -304,12 +356,34 @@
     control.focus({ preventScroll: true });
   }
 
+  function pauseThread() {
+    if (draft) draftPaused = true;
+    selected = '';
+  }
+
+  function dismissThread() {
+    if (thread.hidden) return;
+    pauseThread();
+    renderNotes();
+    renderThread();
+  }
+
+  function resumeDraft() {
+    if (!draft) return;
+    selected = draft.reply || '';
+    draftPaused = false;
+    renderNotes();
+    renderThread();
+    textarea.focus({ preventScroll: true });
+  }
+
   function closeThread(restoreFocus = true) {
     if (submitting) return;
     const id = selected;
     const tool = draft?.kind === 'comment' ? 'comment' : draft?.kind ? 'pen' : 'inbox';
     selected = '';
-    cancelDraft();
+    if (!draftPaused) cancelDraft();
+    else renderThread();
     renderNotes();
     if (restoreFocus) {
       if (id) focusNote(id);
@@ -319,16 +393,17 @@
 
   function renderThread() {
     const note = noteById(selected);
-    thread.hidden = collapsed || (!draft && !note);
-    editor.hidden = !draft;
+    const editing = !draftPaused && draft;
+    thread.hidden = collapsed || (!editing && !note);
+    editor.hidden = !editing;
     if (renderedThread !== note) {
       const focused = threadDetails.contains(shadow.activeElement);
       threadDetails.replaceChildren(...(note ? [noteDetails(note)] : []));
       renderedThread = note;
       if (focused && note) btn('close-thread').focus({ preventScroll: true });
     }
-    const title = draft?.reply ? 'Reply to note ' + note?.number
-      : draft ? (draft.kind === 'comment' ? 'New comment' : 'New ' + draft.kind)
+    const title = editing?.reply ? 'Reply to note ' + note?.number
+      : editing ? (editing.kind === 'comment' ? 'New comment' : 'New ' + editing.kind)
       : note ? 'Note ' + note.number : '';
     $('#niro-thread-title').textContent = title;
     scheduleDraw();
@@ -347,7 +422,7 @@
     for (const note of view.notes) {
       const addressed = note.reviewState !== 'open';
       const marker = addressed ? '✓' : String(note.number);
-      const label = addressed ? note.reviewState : note.status;
+      const label = addressed ? note.reviewState : note.working ? 'agent working' : note.status === 'running' ? 'waiting for batch' : note.status;
       const title = note.thread[0].text;
       const card = create('article', 'note' + (selected === note.id ? ' selected' : ''));
       card.dataset.id = note.id;
@@ -356,7 +431,8 @@
       open.setAttribute('aria-expanded', String(selected === note.id));
       open.setAttribute('aria-controls', 'niro-thread');
       const row = create('span', 'noteTitle');
-      const badge = create('span', 'number', marker);
+      const badge = create('span', 'number', note.working ? '' : marker);
+      if (note.working) badge.append(create('span', 'spinner'));
       if (addressed) badge.title = 'Note ' + note.number;
       row.append(badge, create('strong', '', title.length > 110 ? title.slice(0, 107) + '…' : title));
       open.append(row, create('span', 'metadata', label + ' · ' + note.kind + ' · ' + (note.targets[0]?.selector || 'blank')));
@@ -364,7 +440,11 @@
       card.append(open);
       notes.append(card);
       if (note.reviewState === 'resolved') continue;
-      const pin = create('button', addressed ? 'pin addressed' : 'pin', marker);
+      const pin = create('button', addressed ? 'pin addressed' : 'pin', note.working ? '' : marker);
+      if (note.working) {
+        pin.append(create('span', 'spinner'));
+        pin.setAttribute('aria-busy', 'true');
+      }
       pin.dataset.id = note.id;
       pin.title = title;
       pin.setAttribute('aria-label', 'Note ' + note.number + ', ' + label + ': ' + title);
@@ -427,6 +507,7 @@
   function openDraft(next) {
     modeTo('');
     draft = next;
+    draftPaused = false;
     const target = $('.editor .metadata');
     target.hidden = Boolean(next.reply);
     target.textContent = next.targets.map(target => target.selector).join(', ') || 'blank';
@@ -440,6 +521,7 @@
 
   function cancelDraft() {
     draft = null;
+    draftPaused = false;
     renderThread();
   }
 
@@ -453,7 +535,7 @@
     if (!drawnFrame) drawnFrame = requestAnimationFrame(draw);
   }
 
-  function line(stroke, active) {
+  function line(stroke, color) {
     if (!stroke.length) return;
     ctx.beginPath();
     ctx.moveTo(stroke[0].x, stroke[0].y);
@@ -462,13 +544,13 @@
     ctx.strokeStyle = '#111';
     ctx.lineWidth = 5;
     ctx.stroke();
-    ctx.strokeStyle = active ? '#fff' : '#bdbdbd';
+    ctx.strokeStyle = inks[color] ?? inks.white;
     ctx.lineWidth = 2;
     ctx.stroke();
   }
 
   function placeThread(toLocal, width, height) {
-    const anchorPoint = draft?.anchor ?? noteById(selected)?.anchor;
+    const anchorPoint = (!draftPaused && draft?.anchor) || noteById(selected)?.anchor;
     if (thread.hidden || !anchorPoint) return;
     const point = toLocal(position(anchorPoint));
     const visible = window.visualViewport;
@@ -538,13 +620,13 @@
       if (note.reviewState === 'resolved') continue;
       const pin = savedPins.querySelector('[data-id="' + note.id + '"]');
       place(pin, note.anchor);
-      if (note.reviewState === 'open') line(note.stroke.map(position), selected === note.id);
+      if (note.reviewState === 'open') line(note.stroke.map(position), note.color);
     }
     if (draft?.anchor) place(draftPin, draft.anchor);
     else draftPin.hidden = true;
-    if (draft?.stroke) line(draft.stroke.map(position), true);
+    if (draft?.stroke) line(draft.stroke.map(position), draft.color);
     placeThread(toLocal, width, height);
-    line(points, true);
+    line(points, penColor);
     if (hover && mode === 'comment' && hover.isConnected) {
       const rect = hover.getBoundingClientRect();
       ctx.fillStyle = '#dfdfdf25';
@@ -594,7 +676,7 @@
       const stroke = points.map(anchor);
       openDraft({
         kind: shape.kind, anchor: anchor(shape.tip || point),
-        targets: matches.map(item => item.target), viewport: viewport(), stroke
+        targets: matches.map(item => item.target), viewport: viewport(), stroke, color: penColor
       });
     }
   };
@@ -647,11 +729,11 @@
       if (action === 'export') notify('Saved ' + result.path, true);
       if (action === 'undo') notify('Source restored.');
       const saved = action === 'notes' || action === 'reply';
-      if (saved && page === startPage) selected = result.id;
+      if (saved && page === startPage && !draftPaused) selected = result.id;
       await refresh();
       if (saved && page === startPage) {
         cancelDraft();
-        if (!collapsed) btn('close-thread').focus({ preventScroll: true });
+        if (!thread.hidden) btn('close-thread').focus({ preventScroll: true });
       }
     } catch (error) {
       notify(error.message);
@@ -688,37 +770,48 @@
     if (open) menu.querySelector('button:not(:disabled)')?.focus();
   }
 
+  function showPalette(open, focus = false) {
+    palette.hidden = !open;
+    btn('palette').setAttribute('aria-expanded', String(open));
+    if (open && focus) palette.querySelector('[aria-pressed="true"]')?.focus();
+  }
+
   function setCollapsed(next) {
     if (next === collapsed) return;
     collapsed = next;
     toolbar.hidden = canvas.hidden = pins.hidden = toast.hidden = next;
     btn('expand').hidden = !next;
     if (next) {
-      restoreInbox = !inbox.hidden;
+      pauseThread();
       showMenu(false);
+      showPalette(false);
       showInbox(false);
       modeTo('');
       btn('expand').focus();
     } else {
-      showInbox(restoreInbox);
+      btn('collapse').focus({ preventScroll: true });
     }
+    renderNotes();
     renderThread();
-    if (!next) (draft ? textarea : selected ? btn('close-thread') : btn('collapse')).focus({ preventScroll: true });
+  }
+
+  function startTool(tool, force = false) {
+    if (draft) return resumeDraft();
+    const next = force || mode !== tool ? tool : '';
+    if (next && !inbox.hidden && innerWidth < 1050) showInbox(false);
+    dismissThread();
+    modeTo(next);
   }
 
   function act(name) {
-    if (name === 'comment' || name === 'pen') {
-      if (draft) return notify('Save or cancel the current note first.');
-      const next = mode === name ? '' : name;
-      if (next && selected) closeThread(false);
-      if (next && innerWidth < 1050) showInbox(false);
-      modeTo(next);
-      return;
-    }
+    if (name === 'comment' || name === 'pen') return startTool(name);
     if (name === 'inbox' || name === 'close') {
-      if (inbox.hidden && innerWidth < 750 && selected && !draft) closeThread(false);
-      showInbox(inbox.hidden, true);
+      showInbox(name === 'inbox' && inbox.hidden, true);
       if (inbox.hidden) btn('inbox').focus();
+    } else if (name === 'palette') {
+      showPalette(palette.hidden, true);
+    } else if (name === 'resume-draft') {
+      resumeDraft();
     } else if (name === 'close-thread') {
       closeThread();
     } else if (name === 'cancel') {
@@ -746,9 +839,34 @@
     }
   }
 
+  function dismissOutside() {
+    dismissThread();
+    showPalette(false);
+    showMenu(false);
+  }
+
+  document.addEventListener('pointerdown', event => {
+    if (event.isTrusted && !event.composedPath().includes(host)) dismissOutside();
+  }, true);
+  shadow.addEventListener('pointerdown', event => {
+    if (!event.isTrusted) return;
+    const path = event.composedPath();
+    const control = event.target.closest('button');
+    if (!path.includes(thread) && !control?.matches('.pin, .noteToggle')) dismissThread();
+    if (!path.includes($('.pen-group'))) showPalette(false);
+    if (!path.includes(menu) && control !== btn('menu')) showMenu(false);
+  }, true);
   ui.addEventListener('click', event => {
-    const name = event.target.closest('button[data-act]')?.dataset.act;
-    if (name && event.isTrusted) act(name);
+    if (!event.isTrusted) return;
+    const control = event.target.closest('button');
+    if (control?.dataset.color) {
+      penColor = control.dataset.color;
+      showPalette(false);
+      startTool('pen', true);
+      if (!draft) btn('pen').focus({ preventScroll: true });
+    } else if (control?.dataset.act) {
+      act(control.dataset.act);
+    }
   });
   window.addEventListener('scroll', scheduleDraw, { passive: true, capture: true });
   window.addEventListener('resize', scheduleDraw);
@@ -756,7 +874,7 @@
   window.visualViewport?.addEventListener('scroll', scheduleDraw);
   new ResizeObserver(scheduleDraw).observe(thread);
   window.addEventListener('popstate', refresh);
-  extension?.onActivate(() => { setCollapsed(false); showInbox(true); void refresh(); });
+  extension?.onActivate(() => { setCollapsed(false); void refresh(); });
   watchDialogs(host, scheduleDraw);
   render();
   void refresh();

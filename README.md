@@ -26,13 +26,13 @@ Start your app's dev server as usual. From the root of its Git checkout, run:
 ~/niro/bin/niro --target http://127.0.0.1:5173
 ```
 
-Open the URL printed by Niro. Select **Comment**, **Pen**, or **Inbox** in the toolbar. Select an active tool again to exit it. Use **Collapse Niro** to shrink the toolbar to one button and keep your current draft. Select **NIRO** to reopen it.
+Open the URL printed by Niro. Select **Comment**, **Pen**, or **Inbox** in the toolbar. Select an active tool again to exit it. Use **Collapse Niro** to shrink the toolbar to one button and keep your current draft. Select **N** to reopen it. Select the Inbox icon to open the inbox.
 
-- **Comment** opens the editor beside the pin and captures the element's selector and source-search hints. Select a saved pin to open its thread and reply. Comment and Pen also work inside native dialogs and side sheets that expose a dialog role. Click open page space to make a note marked `blank`.
-- **Pen** uses a circle to find enclosed elements, an arrow to target its tip, and an underline to find the text above it. Freehand strokes capture elements along the path.
+- **Comment** opens the editor beside the pin and captures the element's selector and source-search hints. Select a saved pin to open its thread and reply. Click outside a thread to dismiss it. Your draft stays available through its pin. Comment and Pen also work inside native dialogs and side sheets that expose a dialog role. Click open page space to make a note marked `blank`.
+- **Pen** uses the toolbar’s color swatch. Open its color picker to choose red, blue, yellow, or white. Draw a circle to find enclosed elements, an arrow to target its tip, or an underline to find the text above it. Freehand strokes capture elements along the path.
 - **Inbox** lists the notes on the current page. Select a note to open its thread beside the pin and review its layout, show its screenshot, add a follow-up, or delete it. Applied edits mark their notes addressed. For a fix made outside Niro, choose **Mark addressed**. An addressed note shows a checkmark pin and clears its drawing. Choose **Resolve** to remove its pin from the page while keeping the thread in the inbox.
 - **Screenshot** captures a browser tab with permission, or the active tab when using the extension. **Attach image** accepts PNG and JPEG files up to 4 MB.
-- **Send** queues the page's drafts. The agent receives the captured viewport and any detected width breakpoints. Blank annotations and requests the agent cannot resolve get **Not enough context**.
+- **Send** in the toolbar queues the page's drafts. The active pin shows a loading indicator while the agent works on its note. The agent receives the captured viewport and any detected width breakpoints. Blank annotations and requests the agent cannot resolve get **Not enough context**.
 - **Undo** restores the files from the latest applied batch. If a file changed after the batch, Niro reports the conflict before restoring any files.
 - **Export** saves a `notes.md` file and its screenshot folder under `.niro/exports/`. The report contains a ready-to-use agent prompt for each note.
 

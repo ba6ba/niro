@@ -111,7 +111,7 @@ export async function startBridge(config) {
         const widths = await breakpoints();
         return json(res, 200, {
           notes: notes.map(note => ({
-            ...note, layout: layoutFor(note.viewport, widths), reviewState: reviewState(note), sendable: canSendNote(note)
+            ...note, layout: layoutFor(note.viewport, widths), reviewState: reviewState(note), sendable: canSendNote(note), working: queue.isWorking(note.id)
           })),
           undo: store.read().batches.some(batch => batch.status !== 'undone' && batch.files.length),
           running: running(),

@@ -216,6 +216,7 @@ test('MCP stdio client completes a queued note through scoped file tools', async
     return result.id ? result : null;
   });
   assert.match(job.prompt, /Set the desktop title/);
+  assert.equal((await client('state')).notes[0].working, true);
   const args = { id: job.id };
   assert.match((await tool('read', { ...args, path: '../outside.css' })).error, /listed source/);
   assert.match((await tool('read', { ...args, path: 'app.css' })).content, /48px/);
@@ -224,6 +225,7 @@ test('MCP stdio client completes a queued note through scoped file tools', async
   assert.match(await readFile(source, 'utf8'), /48px/);
   assert.deepEqual(await tool('finish', { ...args, status: 'applied', summary: 'Updated title sizing.' }), { accepted: true });
   await waitFor(async () => (await client('state')).notes[0].status === 'applied');
+  assert.equal((await client('state')).notes[0].working, false);
   assert.match(await readFile(source, 'utf8'), /40px/);
 });
 
@@ -291,7 +293,7 @@ test('manual review clears send eligibility and preserves the original note numb
   let client = connect();
   const first = await client('notes', annotation());
   const stroke = [{ x: 12, y: 20 }, { x: 22, y: 20 }];
-  const second = await client('notes', annotation({ kind: 'underline', stroke }));
+  const second = await client('notes', annotation({ kind: 'underline', stroke, color: 'blue' }));
   assert.equal(first.number, 1);
   assert.equal(second.number, 2);
   await client('review', { id: second.id, state: 'resolved' }, 400);
@@ -307,6 +309,7 @@ test('manual review clears send eligibility and preserves the original note numb
   assert.equal(note.reviewState, 'resolved');
   assert.equal(note.sendable, false);
   assert.deepEqual(note.stroke, stroke);
+  assert.equal(note.color, 'blue');
   await client('review', { id: note.id, state: 'addressed' });
   [note] = (await client('state')).notes;
   assert.equal(note.reviewState, 'addressed');

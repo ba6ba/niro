@@ -7,6 +7,7 @@ import { applySnapshot, createWorkspace, snapshot } from './snapshots.mjs';
 
 export async function createQueue(root, store, config, broadcast) {
   let processing = false;
+  let workingNote = null;
   let job = null;
   let mcpTail = Promise.resolve();
   let started = false;
@@ -46,10 +47,11 @@ export async function createQueue(root, store, config, broadcast) {
           results.set(id, { status: 'skipped', summary: 'Not enough context' });
           continue;
         }
-        await mark(id, 'running', '', batch.id);
         const savepoint = workspace.savepoint();
-        const before = await workspace.changes();
         try {
+          workingNote = id;
+          await mark(id, 'running', '', batch.id);
+          const before = await workspace.changes();
           const prompt = notePrompt(note, breakpoints);
           let image;
           if (note.shot && config.vision) {
@@ -72,6 +74,9 @@ export async function createQueue(root, store, config, broadcast) {
         } catch (error) {
           workspace.discard(savepoint);
           results.set(id, { status: 'failed', summary: error.message });
+        } finally {
+          workingNote = null;
+          broadcast();
         }
       }
       const changes = await workspace.changes();
@@ -124,6 +129,7 @@ export async function createQueue(root, store, config, broadcast) {
   }
 
   return {
+    isWorking: id => workingNote === id,
     async send(page) {
       if (!config.canRun) throw new Error('Start Niro in a Git project with an agent to send notes.');
       const id = randomUUID();
