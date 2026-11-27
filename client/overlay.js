@@ -29,7 +29,7 @@
     button.primary:hover:not(:disabled) { background: #f5f5f6; }
     button.primary:disabled { background: #272729; color: #909095; border-color: #39393b; }
     [hidden] { display: none !important; }
-    .toolbar, .launcher { position: absolute; z-index: 5; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; white-space: nowrap; background: var(--bg); border: 1px solid #464649; border-radius: 5px; padding: 3px; pointer-events: auto; box-shadow: 0 5px 18px #0005; }
+    .toolbar, .launcher { position: absolute; z-index: 7; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; white-space: nowrap; background: var(--bg); border: 1px solid #464649; border-radius: 5px; padding: 3px; pointer-events: auto; box-shadow: 0 5px 18px #0005; }
     .launcher { min-height: 40px; padding: 0 10px; gap: 9px; }
     .launcher:hover:not(:disabled) { border-color: #7b7b80; }
     .launcher .brand { padding: 0; }
@@ -42,7 +42,7 @@
     [data-act="menu"], [data-act="collapse"] { min-height: 35px; padding-inline: 10px; font-size: 17px; line-height: 1; }
     .inbox { position: absolute; z-index: 4; right: 16px; top: 16px; bottom: 76px; width: min(338px, calc(100vw - 32px)); max-height: 710px; display: flex; flex-direction: column; pointer-events: auto; background: var(--bg); border: 1px solid #454547; border-radius: 5px; overflow: hidden; box-shadow: 0 8px 24px #0005; }
     .inbox header { display: flex; min-height: 53px; align-items: center; justify-content: space-between; padding: 0 10px 0 15px; border-bottom: 1px solid var(--edge); }
-    .inbox h2, .inbox h3, .inbox p { margin: 0; }
+    .inbox h2, .inbox p, .thread h2 { margin: 0; }
     .inbox h2 { font-size: 14px; font-weight: 650; }
     .inbox [data-act="close"] { font-size: 17px; line-height: 1; padding: 8px; }
     .page-context { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 15px; border-bottom: 1px solid var(--edge); color: var(--sub); font: 11px/1.4 var(--mono); }
@@ -59,11 +59,24 @@
     .number { color: var(--sub); font: 11px/19px var(--mono); flex-shrink: 0; min-width: 19px; }
     .noteTitle strong { flex: 1; font-weight: 610; overflow-wrap: anywhere; }
     .metadata { color: var(--sub); display: block; font: 11px/1.5 var(--mono); margin-top: 5px; overflow-wrap: anywhere; }
-    .noteMore { padding: 0 13px 11px; }
-    .noteMore p { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .thread { position: absolute; z-index: 5; display: flex; flex-direction: column; width: 344px; pointer-events: auto; background: var(--bg); border: 1px solid #4d4d50; border-radius: 6px; box-shadow: 0 8px 24px #0006; }
+    .thread header { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; min-height: 39px; gap: 8px; padding: 0 6px 0 12px; border-bottom: 1px solid var(--edge); }
+    .thread h2 { font-size: 13px; font-weight: 650; }
+    .thread [data-act="close-thread"] { font-size: 16px; line-height: 1; }
+    .thread-body { overflow: auto; min-height: 0; overscroll-behavior: contain; }
+    .thread[data-side]::before { content: ""; position: absolute; z-index: -1; top: var(--tail-y); width: 8px; height: 8px; background: var(--bg); border: solid #4d4d50; border-width: 0 0 1px 1px; transform: translateY(-50%) rotate(45deg); pointer-events: none; }
+    .thread[data-side="right"]::before { left: -5px; }
+    .thread[data-side="left"]::before { right: -5px; transform: translateY(-50%) rotate(225deg); }
+    .noteMore { padding: 0 12px 10px; }
+    .noteMore p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .messages p { padding: 9px 0; }
+    .messages p + p { border-top: 1px solid var(--edge); }
+    .noteMore p.summary { margin-top: 6px; color: var(--sub); }
     .noteMore img, .attachment img { width: 100%; max-height: 130px; object-fit: contain; display: block; border: 1px solid var(--edge); border-radius: 3px; margin: 7px 0; background: #121213; }
-    .editor { padding: 12px 13px; background: var(--raised); border-top: 1px solid var(--edge); }
-    .editor h3 { font-size: 13px; }
+    .editor { padding: 10px 12px; }
+    .thread-details:not(:empty) + .editor { border-top: 1px solid var(--edge); background: var(--raised); }
+    .noteMore .actions { justify-content: flex-end; }
+    .thread-body:has(.editor:not([hidden])) .noteMore > .actions { display: none; }
     .editor .metadata { margin: 2px 0 8px; }
     textarea { display: block; background: #141415; color: var(--fg); border: 1px solid #505053; border-radius: 4px; resize: vertical; min-height: 73px; width: 100%; padding: 8px; }
     .actions, .footer { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
@@ -80,7 +93,7 @@
     .pin:hover:not(:disabled), .pin[aria-current="true"] { background: #fff; }
     .pin.addressed { font-size: 16px; }
     .draft-pin { pointer-events: none; opacity: .85; }
-    .tip, .toast { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); text-align: center; border: 1px solid #464649; border-radius: 4px; padding: 6px 9px; background: var(--bg); font-size: 12px; box-shadow: 0 4px 12px #0005; }
+    .tip, .toast { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); text-align: center; border: 1px solid #464649; border-radius: 4px; padding: 6px 9px; background: var(--bg); font-size: 12px; box-shadow: 0 4px 12px #0005; }
     .tip { bottom: 69px; }
     .toast { bottom: 108px; overflow-wrap: anywhere; }
     .toast:empty, .tip:empty { display: none; }
@@ -103,20 +116,26 @@
       <header><h2 id="niro-inbox">Annotations</h2><button data-act="close" aria-label="Close inbox">×</button></header>
       <div class="page-context"><span class="site"></span><span class="page-count"></span></div>
       <div class="notes" aria-label="Page notes"></div>
-      <form class="editor" hidden>
-        <h3></h3><p class="metadata"></p>
-        <textarea name="note" aria-label="Note" maxlength="3000" placeholder="What should change?" required></textarea>
-        <div class="attachment" hidden></div>
-        <div class="actions">
-          <button type="button" data-act="capture">Screenshot</button>
-          <button type="button" data-act="attach">Attach image</button>
-          <input type="file" accept="image/png,image/jpeg" hidden>
-          <button type="button" data-act="cancel">Cancel</button>
-          <button class="primary" type="submit">Save note</button>
-        </div>
-      </form>
       <div class="footer"><button data-act="export">Export</button><button data-act="undo">Undo</button><button data-act="send" class="primary" aria-describedby="niro-status">Send</button></div>
       <div class="status" id="niro-status" role="status"></div>
+    </section>
+    <section class="thread" id="niro-thread" aria-labelledby="niro-thread-title" hidden>
+      <header><h2 id="niro-thread-title"></h2><button type="button" data-act="close-thread" aria-label="Close thread">×</button></header>
+      <div class="thread-body">
+        <div class="thread-details"></div>
+        <form class="editor" hidden>
+          <p class="metadata"></p>
+          <textarea name="note" aria-label="Note" maxlength="3000" placeholder="What should change?" required></textarea>
+          <div class="attachment" hidden></div>
+          <div class="actions">
+            <button type="button" data-act="capture">Screenshot</button>
+            <button type="button" data-act="attach">Attach image</button>
+            <input type="file" accept="image/png,image/jpeg" hidden>
+            <button type="button" data-act="cancel">Cancel</button>
+            <button class="primary" type="submit">Save note</button>
+          </div>
+        </form>
+      </div>
     </section>
     <div class="tip" role="status"></div>
     <div class="toast" role="status"></div>
@@ -146,14 +165,16 @@
   document.documentElement.append(host);
   const $ = selector => ui.querySelector(selector);
   const shield = $('.shield'), canvas = $('canvas'), ctx = canvas.getContext('2d');
-  const inbox = $('.inbox'), editor = $('.editor'), notes = $('.notes'), textarea = $('textarea');
+  const inbox = $('.inbox'), notes = $('.notes'), toolbar = $('.toolbar');
+  const thread = $('.thread'), editor = $('.editor'), textarea = $('textarea');
+  const threadDetails = $('.thread-details');
   const menu = $('.menu'), toast = $('.toast'), pins = $('.pins');
   const savedPins = $('.saved-pins'), draftPin = $('.draft-pin');
   const view = { notes: [], undo: false, running: false, canRun: false };
   let mode = '', page = '', selected = '', draft, points = [], hover, socket, refreshId = 0, toastTimer, drawnFrame;
   let status = 'Connecting…';
   let submitting = false;
-  let collapsed = false, restoreInbox = false;
+  let collapsed = false, restoreInbox = false, renderedThread;
 
   const currentPage = () => (config?.target || location.origin) + location.pathname;
   const viewName = () => new URL(currentPage()).host + location.pathname;
@@ -201,7 +222,11 @@
       status = next.canRun ? (next.running ? 'Agent working…' : 'Agent · ' + next.agent) : 'Export mode · Send requires an agent';
       const changed = JSON.stringify(view.notes) !== JSON.stringify(next.notes);
       Object.assign(view, next);
-      if (changed) renderNotes();
+      if (changed) {
+        if (selected && !noteById(selected) && !draft) selected = '';
+        renderNotes();
+        renderThread();
+      }
       renderControls();
       scheduleDraw();
     } catch (error) {
@@ -232,6 +257,7 @@
     inbox.hidden = !open;
     if (open && focus) btn('close').focus();
     renderControls();
+    scheduleDraw();
   }
 
   function renderControls() {
@@ -252,21 +278,65 @@
     btn('export').disabled = btn('export-menu').disabled = !view.notes.length || submitting;
   }
 
-  function selectNote(id) {
+  function selectNote(id, fromInbox = false) {
     if (draft) return notify('Save or cancel the current note first.');
     selected = selected === id ? '' : id;
     modeTo('');
-    showInbox();
-    renderNotes(id);
+    if (selected && fromInbox && innerWidth < 750) showInbox(false);
+    renderNotes();
+    renderThread();
     const note = noteById(selected);
-    if (note && note.reviewState !== 'resolved') {
+    if (note) {
+      btn('close-thread').focus({ preventScroll: true });
       const point = position(note.anchor);
-      if (point.y < 40 || point.y > innerHeight - 80) scrollBy({ top: point.y - innerHeight * 0.45, behavior: 'smooth' });
+      if (fromInbox && (point.y < 40 || point.y > innerHeight - 80)) {
+        scrollBy({ top: point.y - innerHeight * 0.45, behavior: 'smooth' });
+      }
+    } else {
+      focusNote(id);
     }
   }
 
-  function renderNotes(focusId) {
-    const focusedId = focusId ?? shadow.activeElement?.closest('.note')?.dataset.id;
+  function focusNote(id) {
+    const row = notes.querySelector('[data-id="' + id + '"] .noteToggle');
+    const pin = savedPins.querySelector('[data-id="' + id + '"]');
+    const control = !inbox.hidden && row ? row : pin && !pin.hidden ? pin : btn('inbox');
+    control.focus({ preventScroll: true });
+  }
+
+  function closeThread(restoreFocus = true) {
+    if (submitting) return;
+    const id = selected;
+    const tool = draft?.kind === 'comment' ? 'comment' : draft?.kind ? 'pen' : 'inbox';
+    selected = '';
+    cancelDraft();
+    renderNotes();
+    if (restoreFocus) {
+      if (id) focusNote(id);
+      else btn(tool).focus({ preventScroll: true });
+    }
+  }
+
+  function renderThread() {
+    const note = noteById(selected);
+    thread.hidden = collapsed || (!draft && !note);
+    editor.hidden = !draft;
+    if (renderedThread !== note) {
+      const focused = threadDetails.contains(shadow.activeElement);
+      threadDetails.replaceChildren(...(note ? [noteDetails(note)] : []));
+      renderedThread = note;
+      if (focused && note) btn('close-thread').focus({ preventScroll: true });
+    }
+    const title = draft?.reply ? 'Reply to note ' + note?.number
+      : draft ? (draft.kind === 'comment' ? 'New comment' : 'New ' + draft.kind)
+      : note ? 'Note ' + note.number : '';
+    $('#niro-thread-title').textContent = title;
+    scheduleDraw();
+  }
+
+  function renderNotes() {
+    const active = shadow.activeElement;
+    const focusedId = active?.closest('.note, .saved-pins .pin')?.dataset.id;
     notes.replaceChildren();
     savedPins.replaceChildren();
     if (!view.notes.length) {
@@ -274,7 +344,6 @@
       empty.append(create('strong', '', 'No annotations yet'), create('span', '', 'Use Comment to pin a note or Pen to mark an area.'));
       notes.append(empty);
     }
-    let focus;
     for (const note of view.notes) {
       const addressed = note.reviewState !== 'open';
       const marker = addressed ? '✓' : String(note.number);
@@ -285,15 +354,14 @@
       const open = create('button', 'noteToggle');
       open.type = 'button';
       open.setAttribute('aria-expanded', String(selected === note.id));
+      open.setAttribute('aria-controls', 'niro-thread');
       const row = create('span', 'noteTitle');
       const badge = create('span', 'number', marker);
       if (addressed) badge.title = 'Note ' + note.number;
       row.append(badge, create('strong', '', title.length > 110 ? title.slice(0, 107) + '…' : title));
       open.append(row, create('span', 'metadata', label + ' · ' + note.kind + ' · ' + (note.targets[0]?.selector || 'blank')));
-      open.onclick = () => selectNote(note.id);
-      if (focusedId === note.id) focus = open;
+      open.onclick = () => selectNote(note.id, true);
       card.append(open);
-      if (selected === note.id) card.append(noteDetails(note));
       notes.append(card);
       if (note.reviewState === 'resolved') continue;
       const pin = create('button', addressed ? 'pin addressed' : 'pin', marker);
@@ -301,19 +369,23 @@
       pin.title = title;
       pin.setAttribute('aria-label', 'Note ' + note.number + ', ' + label + ': ' + title);
       pin.setAttribute('aria-current', String(selected === note.id));
+      pin.setAttribute('aria-expanded', String(selected === note.id));
+      pin.setAttribute('aria-controls', 'niro-thread');
       pin.onclick = () => selectNote(note.id);
       savedPins.append(pin);
     }
-    if (focus) focus.focus({ preventScroll: true });
+    if (focusedId) focusNote(focusedId);
     scheduleDraw();
   }
 
   function noteDetails(note) {
     const detail = create('div', 'noteMore');
-    if (note.thread[0].text.length > 110) detail.append(create('p', '', note.thread[0].text));
-    for (const item of note.thread.slice(1)) detail.append(create('p', '', item.text));
+    const messages = create('div', 'messages');
+    messages.append(...note.thread.map(item => create('p', '', item.text)));
+    const state = note.reviewState === 'open' ? note.status : note.reviewState;
+    detail.append(messages, create('span', 'metadata', state + ' · ' + (note.targets[0]?.selector || 'blank')));
     detail.append(create('span', 'metadata', note.layout || note.viewport.width + ' × ' + note.viewport.height));
-    if (note.summary) detail.append(create('p', '', note.summary));
+    if (note.summary) detail.append(create('p', 'summary', note.summary));
     if (note.shot) {
       const preview = create('button', '', 'Show screenshot');
       preview.onclick = async () => {
@@ -355,27 +427,26 @@
   function openDraft(next) {
     modeTo('');
     draft = next;
-    editor.hidden = false;
-    $('form h3').textContent = next.reply ? 'Reply to note' : next.kind === 'comment' ? 'New comment' : 'New ' + next.kind;
-    $('form .metadata').textContent = next.targets.map(target => target.selector).join(', ') || 'blank';
+    const target = $('.editor .metadata');
+    target.hidden = Boolean(next.reply);
+    target.textContent = next.targets.map(target => target.selector).join(', ') || 'blank';
     textarea.value = '';
     $('.attachment').replaceChildren();
     $('.attachment').hidden = true;
     btn('capture').hidden = btn('attach').hidden = Boolean(next.reply);
-    showInbox();
+    renderThread();
     textarea.focus({ preventScroll: true });
-    scheduleDraw();
   }
 
   function cancelDraft() {
     draft = null;
-    editor.hidden = true;
-    scheduleDraw();
+    renderThread();
   }
 
   function render() {
     renderControls();
     renderNotes();
+    renderThread();
   }
 
   function scheduleDraw() {
@@ -396,6 +467,50 @@
     ctx.stroke();
   }
 
+  function placeThread(toLocal, width, height) {
+    const anchorPoint = draft?.anchor ?? noteById(selected)?.anchor;
+    if (thread.hidden || !anchorPoint) return;
+    const point = toLocal(position(anchorPoint));
+    const visible = window.visualViewport;
+    const start = toLocal({ x: visible?.offsetLeft ?? 0, y: visible?.offsetTop ?? 0 });
+    const end = toLocal({
+      x: (visible?.offsetLeft ?? 0) + (visible?.width ?? innerWidth),
+      y: (visible?.offsetTop ?? 0) + (visible?.height ?? innerHeight)
+    });
+    const margin = 10, gap = 20;
+    const left = Math.max(0, start.x) + margin, right = Math.min(width, end.x) - margin;
+    const top = Math.max(0, start.y) + margin;
+    const toolbarTop = toLocal({ x: 0, y: toolbar.getBoundingClientRect().top }).y;
+    const bottom = Math.min(height, end.y, toolbarTop > top + 45 ? toolbarTop : height) - margin;
+    thread.style.width = Math.max(1, Math.min(344, right - left)) + 'px';
+    thread.style.maxHeight = Math.max(1, bottom - top) + 'px';
+    const panelWidth = thread.offsetWidth, panelHeight = thread.offsetHeight;
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const fitsRight = point.x + gap + panelWidth <= right;
+    const fitsLeft = point.x - gap - panelWidth >= left;
+    const inboxEdge = inbox.hidden ? right : toLocal({ x: inbox.getBoundingClientRect().left, y: 0 }).x;
+    let x, y, side;
+    if (fitsRight || fitsLeft) {
+      side = fitsRight && (!fitsLeft || point.x + gap + panelWidth <= inboxEdge) ? 'right' : 'left';
+      x = side === 'right' ? point.x + gap : point.x - gap - panelWidth;
+      y = point.y - 19;
+    } else {
+      x = point.x - panelWidth / 2;
+      const fitsBelow = point.y + gap + panelHeight <= bottom;
+      y = fitsBelow || bottom - point.y >= point.y - top ? point.y + gap : point.y - gap - panelHeight;
+    }
+    const placedTop = clamp(y, top, bottom - panelHeight);
+    const tailY = point.y - placedTop;
+    if (side && tailY >= 8 && tailY <= panelHeight - 8 && point.x >= left - margin && point.x <= right + margin) {
+      thread.dataset.side = side;
+      thread.style.setProperty('--tail-y', tailY + 'px');
+    } else {
+      delete thread.dataset.side;
+    }
+    thread.style.left = clamp(x, left, right - panelWidth) + 'px';
+    thread.style.top = placedTop + 'px';
+  }
+
   function draw() {
     drawnFrame = 0;
     if (collapsed) return;
@@ -412,9 +527,9 @@
     ctx.resetTransform();
     ctx.clearRect(0, 0, pixelsWide, pixelsHigh);
     ctx.setTransform(ratio / scaleX, 0, 0, ratio / scaleY, -box.left * ratio / scaleX, -box.top * ratio / scaleY);
+    const toLocal = point => ({ x: (point.x - box.left) / scaleX, y: (point.y - box.top) / scaleY });
     const place = (pin, anchorPoint) => {
-      const point = position(anchorPoint);
-      const x = (point.x - box.left) / scaleX, y = (point.y - box.top) / scaleY;
+      const { x, y } = toLocal(position(anchorPoint));
       pin.hidden = x < 0 || y < 0 || x > width || y > height;
       pin.style.left = x + 'px';
       pin.style.top = y + 'px';
@@ -428,6 +543,7 @@
     if (draft?.anchor) place(draftPin, draft.anchor);
     else draftPin.hidden = true;
     if (draft?.stroke) line(draft.stroke.map(position), true);
+    placeThread(toLocal, width, height);
     line(points, true);
     if (hover && mode === 'comment' && hover.isConnected) {
       const rect = hover.getBoundingClientRect();
@@ -523,14 +639,20 @@
 
   async function operate(action, data = {}) {
     if (submitting) return;
+    const startPage = page;
     submitting = true;
     renderControls();
     try {
       const result = await request(action, data);
       if (action === 'export') notify('Saved ' + result.path, true);
       if (action === 'undo') notify('Source restored.');
-      if (action === 'notes' || action === 'reply') cancelDraft();
+      const saved = action === 'notes' || action === 'reply';
+      if (saved && page === startPage) selected = result.id;
       await refresh();
+      if (saved && page === startPage) {
+        cancelDraft();
+        if (!collapsed) btn('close-thread').focus({ preventScroll: true });
+      }
     } catch (error) {
       notify(error.message);
     } finally {
@@ -569,7 +691,7 @@
   function setCollapsed(next) {
     if (next === collapsed) return;
     collapsed = next;
-    $('.toolbar').hidden = canvas.hidden = pins.hidden = toast.hidden = next;
+    toolbar.hidden = canvas.hidden = pins.hidden = toast.hidden = next;
     btn('expand').hidden = !next;
     if (next) {
       restoreInbox = !inbox.hidden;
@@ -579,26 +701,34 @@
       btn('expand').focus();
     } else {
       showInbox(restoreInbox);
-      (draft && restoreInbox ? textarea : btn('collapse')).focus();
-      scheduleDraw();
     }
+    renderThread();
+    if (!next) (draft ? textarea : selected ? btn('close-thread') : btn('collapse')).focus({ preventScroll: true });
   }
 
   function act(name) {
     if (name === 'comment' || name === 'pen') {
       if (draft) return notify('Save or cancel the current note first.');
       const next = mode === name ? '' : name;
+      if (next && selected) closeThread(false);
       if (next && innerWidth < 1050) showInbox(false);
       modeTo(next);
       return;
     }
     if (name === 'inbox' || name === 'close') {
-      if (!inbox.hidden && draft) return notify('Save or cancel the current note first.');
+      if (inbox.hidden && innerWidth < 750 && selected && !draft) closeThread(false);
       showInbox(inbox.hidden, true);
       if (inbox.hidden) btn('inbox').focus();
+    } else if (name === 'close-thread') {
+      closeThread();
     } else if (name === 'cancel') {
-      cancelDraft();
-      btn('close').focus();
+      if (submitting) return;
+      if (draft?.reply) {
+        cancelDraft();
+        btn('close-thread').focus({ preventScroll: true });
+      } else {
+        closeThread();
+      }
     } else if (name === 'menu') {
       showMenu(menu.hidden);
     } else if (name === 'collapse' || name === 'expand') {
@@ -622,6 +752,9 @@
   });
   window.addEventListener('scroll', scheduleDraw, { passive: true, capture: true });
   window.addEventListener('resize', scheduleDraw);
+  window.visualViewport?.addEventListener('resize', scheduleDraw);
+  window.visualViewport?.addEventListener('scroll', scheduleDraw);
+  new ResizeObserver(scheduleDraw).observe(thread);
   window.addEventListener('popstate', refresh);
   extension?.onActivate(() => { setCollapsed(false); showInbox(true); void refresh(); });
   render();

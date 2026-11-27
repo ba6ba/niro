@@ -28,9 +28,9 @@ Start your app's dev server as usual. From the root of its Git checkout, run:
 
 Open the URL printed by Niro. Select **Comment**, **Pen**, or **Inbox** in the toolbar. Select an active tool again to exit it. Use **Collapse Niro** to shrink the toolbar to one button and keep your current draft. Select **NIRO** to reopen it.
 
-- **Comment** captures the element's selector and source-search hints. Click open page space to make a note marked `blank`.
+- **Comment** opens the editor beside the pin and captures the element's selector and source-search hints. Select a saved pin to open its thread and reply. Click open page space to make a note marked `blank`.
 - **Pen** uses a circle to find enclosed elements, an arrow to target its tip, and an underline to find the text above it. Freehand strokes capture elements along the path.
-- **Inbox** shows the notes on the current page. Open a note to review its layout, show its screenshot, add a follow-up, or delete it. Applied edits mark their notes addressed. For a fix made outside Niro, choose **Mark addressed**. An addressed note shows a checkmark pin and clears its drawing. Choose **Resolve** to remove its pin from the page while keeping the thread in the inbox.
+- **Inbox** lists the notes on the current page. Select a note to open its thread beside the pin and review its layout, show its screenshot, add a follow-up, or delete it. Applied edits mark their notes addressed. For a fix made outside Niro, choose **Mark addressed**. An addressed note shows a checkmark pin and clears its drawing. Choose **Resolve** to remove its pin from the page while keeping the thread in the inbox.
 - **Screenshot** captures a browser tab with permission, or the active tab when using the extension. **Attach image** accepts PNG and JPEG files up to 4 MB.
 - **Send** queues the page's drafts. The agent receives the captured viewport and any detected width breakpoints. Blank annotations and requests the agent cannot resolve get **Not enough context**.
 - **Undo** restores the files from the latest applied batch. If a file changed after the batch, Niro reports the conflict before restoring any files.
