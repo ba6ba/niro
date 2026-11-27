@@ -13,6 +13,7 @@
   const { classify, match } = globalThis.NiroGeometry;
   const host = document.createElement('div');
   host.id = 'niro-overlay';
+  host.toggleAttribute('data-demo', document.documentElement.hasAttribute('data-niro-demo'));
   const shadow = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   if (script?.nonce) style.nonce = script.nonce;
@@ -20,73 +21,84 @@
     :host { all: initial !important; position: fixed !important; inset: 0 !important; z-index: 2147483647 !important; pointer-events: none !important; color-scheme: dark; }
     :host([hidden]) { display:none !important; }
     * { box-sizing: border-box; }
-    .ui { --bg:#171717; --raised:#222; --edge:#343434; --sub:#a6a6a6; --fg:#f5f5f5; color:var(--fg); font:13px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
-    button, textarea { font:inherit; }
-    button { border:1px solid transparent; background:transparent; color:var(--fg); border-radius:7px; cursor:pointer; padding:7px 9px; }
-    button:hover { background:#303030; }
-    button:focus-visible, textarea:focus-visible, summary:focus-visible { outline:2px solid #ececec; outline-offset:3px; }
-    button:disabled { opacity:.42; cursor:default; }
-    button.primary { background:#e9e9e9; color:#171717; font-weight:700; }
-    button.primary:hover:not(:disabled) { background:#fff; }
-    [hidden] { display:none !important; }
-    .toolbar { position:absolute; z-index:5; left:50%; bottom:max(19px, env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; align-items:center; gap:4px; white-space:nowrap; background:#181818; border:1px solid #424242; border-radius:13px; padding:6px; pointer-events:auto; box-shadow:0 9px 32px #0008; }
-    .brand { display:flex; align-items:center; gap:7px; padding:0 9px 0 3px; font-size:15px; letter-spacing:-.6px; font-weight:750; }
-    .mark { display:grid; place-items:center; width:27px; height:27px; border-radius:7px; background:#ededed; color:#161616; font-size:19px; font-weight:850; font-style:italic; line-height:1; }
-    .tool { display:flex; align-items:center; gap:6px; min-height:33px; color:#d2d2d2; }
-    .tool[aria-pressed="true"] { background:#e6e6e6; border-color:#fff; color:#161616; font-weight:700; }
-    .icon { display:inline-grid; place-items:center; min-width:14px; font:17px/1 ui-monospace, monospace; }
-    .separator { border-left:1px solid var(--edge); height:23px; margin:0 2px; }
-    .count { background:#353535; color:#eee; border-radius:4px; min-width:17px; text-align:center; font:10px/17px ui-monospace, monospace; }
-    .tool[aria-pressed="true"] .count { background:#c8c8c8; color:#222; }
-    kbd { color:inherit; opacity:.65; border:1px solid currentColor; border-radius:3px; padding:0 3px; font:10px/15px ui-monospace, monospace; }
-    .inbox { position:absolute; z-index:4; right:18px; top:18px; bottom:86px; width:min(365px, calc(100vw - 36px)); max-height:660px; display:flex; flex-direction:column; pointer-events:auto; background:var(--bg); border:1px solid #414141; border-radius:12px; overflow:hidden; box-shadow:0 14px 40px #0007; }
-    .inbox header { display:flex; align-items:center; justify-content:space-between; padding:16px 15px 14px 18px; border-bottom:1px solid var(--edge); }
-    .inbox h2, .inbox h3, .inbox p { margin:0; }
-    .inbox h2 { font-size:17px; letter-spacing:-.25px; }
-    .site { color:var(--sub); font:11px/1.5 ui-monospace, monospace; max-width:255px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .notes { flex:1; overflow:auto; padding:12px; min-height:0; }
-    .empty { padding:24px 12px; color:var(--sub); }
-    .empty strong { display:block; color:var(--fg); font-size:14px; margin-bottom:5px; }
-    .note { background:#202020; border:1px solid var(--edge); border-radius:9px; margin-bottom:7px; }
-    .note.selected { border-color:#929292; }
-    .noteToggle { display:block; width:100%; text-align:left; padding:11px; }
-    .noteTitle { display:flex; align-items:flex-start; gap:9px; }
-    .number, .pin { background:#ededed; color:#161616; font:700 11px/1 ui-monospace, monospace; display:grid; place-items:center; min-width:22px; height:22px; border-radius:6px; }
-    .noteTitle strong { flex:1; overflow-wrap:anywhere; }
-    .metadata { color:var(--sub); display:block; font:11px/1.6 ui-monospace, monospace; margin-top:5px; overflow-wrap:anywhere; }
-    .noteMore { padding:0 11px 11px; }
-    .noteMore p { margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
-    .noteMore img, .attachment img { width:100%; max-height:130px; object-fit:contain; display:block; border-radius:5px; margin:7px 0; background:#101010; }
-    .editor { padding:13px 14px; background:var(--raised); border-top:1px solid var(--edge); }
-    .editor h3 { font-size:14px; }
-    .editor .metadata { margin:2px 0 9px; }
-    textarea { background:#141414; color:var(--fg); border:1px solid #515151; border-radius:7px; resize:vertical; min-height:74px; width:100%; padding:9px; }
-    .actions, .footer { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
-    .actions { margin-top:5px; }
-    .actions .primary, .footer .primary { margin-left:auto; }
-    .footer { padding:11px 12px 12px; border-top:1px solid var(--edge); }
-    .status { color:var(--sub); font-size:11px; padding:0 13px 8px; overflow-wrap:anywhere; }
-    .status:empty { display:none; }
-    .shield, canvas, .pins { position:absolute; inset:0; }
-    .shield { z-index:1; pointer-events:auto; touch-action:none; cursor:crosshair; }
-    canvas { pointer-events:none; z-index:2; width:100%; height:100%; }
-    .pins { pointer-events:none; z-index:3; }
-    .pin { position:absolute; padding:0 6px; pointer-events:auto; border-radius:50%; height:27px; min-width:27px; transform:translate(-50%, -50%); box-shadow:0 0 0 2px #242424,0 3px 12px #0009; }
-    .pin:hover, .pin[aria-current="true"] { background:#fff; }
-    .tip, .toast { position:absolute; z-index:5; left:50%; transform:translateX(-50%); max-width:calc(100vw - 24px); text-align:center; border:1px solid #3e3e3e; border-radius:8px; padding:7px 12px; background:#1b1b1b; font-size:12px; box-shadow:0 4px 16px #0006; }
-    .tip { bottom:72px; }
-    .toast { bottom:113px; overflow-wrap:anywhere; }
-    .toast:empty, .tip:empty { display:none; }
-    .menu { position:absolute; right:0; bottom:calc(100% + 7px); display:grid; min-width:202px; border:1px solid #464646; background:#1b1b1b; padding:5px; border-radius:9px; box-shadow:0 6px 20px #0007; }
-    .menu button { text-align:left; }
-    @media(max-width:590px) {
-      .toolbar { gap:2px; bottom:max(11px, env(safe-area-inset-bottom)); }
-      .toolbar kbd, .brandName, .tool .icon { display:none; }
-      .tool { padding:6px; }
-      .brand { padding-right:4px; }
-      .inbox { right:8px; top:8px; width:min(365px, calc(100vw - 16px)); bottom:70px; }
-      .tip { bottom:60px; }
-      .toast { bottom:100px; }
+    .ui { --bg: #1a1a1c; --raised: #222224; --edge: #373739; --sub: #a5a5a9; --fg: #e9e9eb; --mono: ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--fg); font: 13px/1.45 system-ui, sans-serif; }
+    button, textarea { font: inherit; }
+    button { border: 1px solid transparent; background: transparent; color: var(--fg); border-radius: 4px; cursor: pointer; padding: 6px 8px; }
+    button:hover:not(:disabled) { background: #303032; }
+    button:focus-visible, textarea:focus-visible { outline: 2px solid #e5e5e7; outline-offset: 2px; }
+    button:disabled { color: #828286; cursor: default; }
+    button.primary { background: #dedee0; color: #171719; font-weight: 650; }
+    button.primary:hover:not(:disabled) { background: #f5f5f6; }
+    button.primary:disabled { background: #272729; color: #909095; border-color: #39393b; }
+    [hidden] { display: none !important; }
+    .toolbar { position: absolute; z-index: 5; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; white-space: nowrap; background: var(--bg); border: 1px solid #464649; border-radius: 5px; padding: 3px; pointer-events: auto; box-shadow: 0 5px 18px #0005; }
+    .brand { padding: 0 10px; color: #b7b7bb; font: 650 11px var(--mono); letter-spacing: .08em; }
+    .tool { display: flex; align-items: center; gap: 7px; min-height: 35px; }
+    .tool[aria-pressed="true"] { background: #353538; border-color: #535356; color: #fff; }
+    .toolbar .separator { border-left: 1px solid var(--edge); height: 20px; margin: 0 2px; }
+    .count { color: var(--sub); font: 11px var(--mono); }
+    .count:empty { display: none; }
+    kbd { color: var(--sub); font: 11px var(--mono); }
+    [data-act="menu"] { min-height: 35px; padding-inline: 10px; font-size: 17px; line-height: 1; }
+    .inbox { position: absolute; z-index: 4; right: 16px; top: 16px; bottom: 76px; width: min(338px, calc(100vw - 32px)); max-height: 710px; display: flex; flex-direction: column; pointer-events: auto; background: var(--bg); border: 1px solid #454547; border-radius: 5px; overflow: hidden; box-shadow: 0 8px 24px #0005; }
+    .inbox header { display: flex; min-height: 53px; align-items: center; justify-content: space-between; padding: 0 10px 0 15px; border-bottom: 1px solid var(--edge); }
+    .inbox h2, .inbox h3, .inbox p { margin: 0; }
+    .inbox h2 { font-size: 14px; font-weight: 650; }
+    .inbox [data-act="close"] { font-size: 17px; line-height: 1; padding: 8px; }
+    .page-context { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 15px; border-bottom: 1px solid var(--edge); color: var(--sub); font: 11px/1.4 var(--mono); }
+    .site { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .page-count { flex-shrink: 0; }
+    .notes { flex: 1; overflow: auto; min-height: 0; }
+    .empty { padding: 19px 15px; color: var(--sub); }
+    .empty strong { display: block; color: var(--fg); font-weight: 650; margin-bottom: 4px; }
+    .note { border-bottom: 1px solid var(--edge); border-left: 2px solid transparent; }
+    .note.selected { border-left-color: #aaaab0; background: var(--raised); }
+    .noteToggle { display: block; width: 100%; text-align: left; padding: 11px 13px; border-radius: 0; }
+    .noteToggle:focus-visible { outline-offset: -3px; }
+    .noteTitle { display: flex; align-items: flex-start; gap: 8px; }
+    .number { color: var(--sub); font: 11px/19px var(--mono); flex-shrink: 0; min-width: 19px; }
+    .noteTitle strong { flex: 1; font-weight: 610; overflow-wrap: anywhere; }
+    .metadata { color: var(--sub); display: block; font: 11px/1.5 var(--mono); margin-top: 5px; overflow-wrap: anywhere; }
+    .noteMore { padding: 0 13px 11px; }
+    .noteMore p { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .noteMore img, .attachment img { width: 100%; max-height: 130px; object-fit: contain; display: block; border: 1px solid var(--edge); border-radius: 3px; margin: 7px 0; background: #121213; }
+    .editor { padding: 12px 13px; background: var(--raised); border-top: 1px solid var(--edge); }
+    .editor h3 { font-size: 13px; }
+    .editor .metadata { margin: 2px 0 8px; }
+    textarea { display: block; background: #141415; color: var(--fg); border: 1px solid #505053; border-radius: 4px; resize: vertical; min-height: 73px; width: 100%; padding: 8px; }
+    .actions, .footer { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+    .actions { margin-top: 6px; }
+    .actions .primary, .footer .primary { margin-left: auto; }
+    .footer { padding: 8px 10px; border-top: 1px solid var(--edge); }
+    .status { color: var(--sub); font-size: 11px; padding: 0 13px 10px; overflow-wrap: anywhere; }
+    .status:empty { display: none; }
+    .shield, canvas, .pins { position: absolute; inset: 0; }
+    .shield { z-index: 1; pointer-events: auto; touch-action: none; cursor: crosshair; }
+    canvas { pointer-events: none; z-index: 2; width: 100%; height: 100%; }
+    .pins { pointer-events: none; z-index: 3; }
+    .pin { position: absolute; display: grid; place-items: center; padding: 0 5px; font: 650 11px var(--mono); color: #171719; background: #dedee0; border: 1px solid #171719; pointer-events: auto; border-radius: 4px; height: 24px; min-width: 24px; transform: translate(-50%, -50%); box-shadow: 0 0 0 1px #dedee0; }
+    .pin:hover:not(:disabled), .pin[aria-current="true"] { background: #fff; }
+    .tip, .toast { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); text-align: center; border: 1px solid #464649; border-radius: 4px; padding: 6px 9px; background: var(--bg); font-size: 12px; box-shadow: 0 4px 12px #0005; }
+    .tip { bottom: 69px; }
+    .toast { bottom: 108px; overflow-wrap: anywhere; }
+    .toast:empty, .tip:empty { display: none; }
+    .menu { position: absolute; right: 0; bottom: calc(100% + 6px); display: grid; min-width: 195px; border: 1px solid #464649; background: var(--bg); padding: 4px; border-radius: 4px; box-shadow: 0 5px 14px #0006; }
+    .menu button { text-align: left; }
+    @media (min-width: 1050px) {
+      :host([data-demo]) .inbox { top: 0; right: 0; bottom: 0; max-height: none; border-width: 0 0 0 1px; border-radius: 0; box-shadow: none; }
+      :host([data-demo]) .inbox header { min-height: 54px; }
+      :host([data-demo][data-inbox]) .toolbar,
+      :host([data-demo][data-inbox]) .tip,
+      :host([data-demo][data-inbox]) .toast { left: calc((100% - 338px) / 2); }
+    }
+    @media (max-width: 590px) {
+      .toolbar { bottom: max(10px, env(safe-area-inset-bottom)); }
+      .toolbar kbd { display: none; }
+      .tool { padding-inline: 7px; }
+      .brand { padding-inline: 6px; }
+      .inbox { right: 8px; top: 8px; width: min(338px, calc(100vw - 16px)); bottom: 64px; }
+      .tip { bottom: 59px; }
+      .toast { bottom: 95px; }
     }
   `;
   const ui = document.createElement('div');
@@ -94,7 +106,8 @@
   ui.innerHTML = `
     <div class="shield" hidden></div><canvas aria-hidden="true"></canvas><div class="pins"></div>
     <section class="inbox" aria-labelledby="niro-inbox" hidden>
-      <header><div><h2 id="niro-inbox">Inbox</h2><p class="site"></p></div><button data-act="close" aria-label="Close inbox">✕</button></header>
+      <header><h2 id="niro-inbox">Annotations</h2><button data-act="close" aria-label="Close inbox">×</button></header>
+      <div class="page-context"><span class="site"></span><span class="page-count"></span></div>
       <div class="notes" aria-label="Page notes"></div>
       <form class="editor" hidden>
         <h3></h3><p class="metadata"></p>
@@ -108,19 +121,19 @@
           <button class="primary" type="submit">Save note</button>
         </div>
       </form>
-      <div class="footer"><button data-act="export">Export</button><button data-act="undo">Undo</button><button data-act="send" class="primary">Send</button></div>
-      <div class="status"></div>
+      <div class="footer"><button data-act="export">Export</button><button data-act="undo">Undo</button><button data-act="send" class="primary" aria-describedby="niro-status">Send</button></div>
+      <div class="status" id="niro-status" role="status"></div>
     </section>
     <div class="tip" role="status"></div>
     <div class="toast" role="status"></div>
     <nav class="toolbar" aria-label="Niro annotation tools">
-      <span class="brand"><span class="mark" aria-hidden="true">n</span><span class="brandName">niro</span></span>
+      <span class="brand">NIRO</span>
       <span class="separator" aria-hidden="true"></span>
-      <button class="tool" data-act="comment" aria-pressed="false" title="Comment (C)"><span class="icon" aria-hidden="true">⊞</span> Comment <kbd aria-hidden="true">C</kbd></button>
-      <button class="tool" data-act="pen" aria-pressed="false" title="Pen (P)"><span class="icon" aria-hidden="true">⌁</span> Pen <kbd aria-hidden="true">P</kbd></button>
-      <button class="tool" data-act="inbox" aria-pressed="false" title="Inbox (I)"><span class="icon" aria-hidden="true">▤</span> Inbox <span class="count" aria-hidden="true">0</span></button>
+      <button class="tool" data-act="comment" aria-pressed="false" title="Comment (C)">Comment <kbd aria-hidden="true">C</kbd></button>
+      <button class="tool" data-act="pen" aria-pressed="false" title="Pen (P)">Pen <kbd aria-hidden="true">P</kbd></button>
+      <button class="tool" data-act="inbox" aria-pressed="false" title="Inbox (I)">Inbox <span class="count" aria-hidden="true"></span></button>
       <span class="separator" aria-hidden="true"></span>
-      <button data-act="menu" aria-label="More options" aria-expanded="false">•••</button>
+      <button data-act="menu" aria-label="More options" aria-expanded="false">⋯</button>
       <div class="menu" hidden><button data-act="export-menu">Export notes as Markdown</button><button data-act="hide">Hide Niro</button></div>
     </nav>
   `;
@@ -143,7 +156,7 @@
   let submitting = false;
 
   const currentPage = () => (config?.target || location.origin) + location.pathname;
-  const viewName = () => location.pathname === '/' ? location.host : location.host + location.pathname;
+  const viewName = () => host.hasAttribute('data-demo') ? 'Release review' : location.host + location.pathname;
   const btn = name => $('[data-act="' + name + '"]');
   const noteById = id => view.notes.find(note => note.id === id);
   const create = (tag, className, text) => {
@@ -186,7 +199,7 @@
     try {
       const next = await request('state', null, {}, key);
       if (id !== refreshId) return;
-      status = next.canRun ? (next.running ? 'Agent working…' : 'Agent · ' + next.agent) : 'Markdown export available';
+      status = next.canRun ? (next.running ? 'Agent working…' : 'Agent · ' + next.agent) : 'Export mode · Send requires an agent';
       const changed = JSON.stringify(view.notes) !== JSON.stringify(next.notes);
       Object.assign(view, next);
       if (changed) renderNotes();
@@ -226,7 +239,9 @@
   function renderControls() {
     for (const item of ['comment', 'pen']) btn(item).setAttribute('aria-pressed', String(mode === item));
     btn('inbox').setAttribute('aria-pressed', String(!inbox.hidden));
-    $('.count').textContent = view.notes.length;
+    const total = view.notes.length;
+    $('.count').textContent = total || '';
+    $('.page-count').textContent = total + (total === 1 ? ' note' : ' notes');
     $('.site').textContent = viewName();
     $('.status').textContent = status;
     $('.tip').textContent = mode === 'comment' ? 'Click an element to add a comment · Esc to exit'
@@ -256,7 +271,7 @@
     pins.replaceChildren();
     if (!view.notes.length) {
       const empty = create('div', 'empty');
-      empty.append(create('strong', '', 'No notes on this page'), create('span', '', 'Use Comment or Pen to mark something you want to change.'));
+      empty.append(create('strong', '', 'No annotations yet'), create('span', '', 'Use Comment to pin a note or Pen to mark an area.'));
       notes.append(empty);
     }
     let focus;
