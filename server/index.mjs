@@ -6,7 +6,7 @@ import { WebSocketServer } from 'ws';
 import { createProxy } from './proxy.mjs';
 import { atomic, createStore } from './store.mjs';
 import { createQueue } from './queue.mjs';
-import { addNote, canSendNote, pageId, reviewState, updateNote } from './annotations.mjs';
+import { addNote, canSendNote, clearNotes, pageId, reviewState, updateNote } from './annotations.mjs';
 import { exportNotes } from './export.mjs';
 import { detectBreakpoints, layoutFor } from './breakpoints.mjs';
 import { createWorkspace, repository } from './snapshots.mjs';
@@ -134,6 +134,9 @@ export async function startBridge(config) {
         broadcast();
       } else if (['reply', 'delete', 'review'].includes(action)) {
         result = await updateNote(store, page, input, action) || result;
+        broadcast();
+      } else if (action === 'clear') {
+        result = await clearNotes(store, page);
         broadcast();
       } else if (action === 'send') {
         await queue.send(page);

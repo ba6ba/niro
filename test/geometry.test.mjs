@@ -31,3 +31,19 @@ test('pen classifications attach annotations to the intended part of the stroke'
   const scribble = [{ x: 0, y: 0 }, { x: 20, y: 30 }, { x: 30, y: 7 }, { x: 10, y: 25 }, { x: 40, y: 40 }];
   assert.equal(classify(scribble).kind, 'scribble');
 });
+
+test('explicit circle and arrow tools produce consistent targets from a drag', () => {
+  const { drawShape } = context.NiroGeometry;
+  const path = [{ x: 10, y: 20 }, { x: 60, y: 80 }];
+  const circle = drawShape('circle', path);
+  assert.equal(circle.shape.kind, 'circle');
+  assert.equal(circle.shape.box.left, 10);
+  assert.equal(circle.shape.box.bottom, 80);
+  assert.equal(circle.marker.x, 60);
+  assert.equal(circle.marker.y, 50);
+  const arrow = drawShape('arrow', path);
+  assert.equal(arrow.shape.kind, 'arrow');
+  assert.equal(arrow.shape.tip, path[1]);
+  assert.equal(arrow.stroke.length, 5);
+  assert.notEqual(arrow.stroke[2].x, arrow.stroke[4].x);
+});

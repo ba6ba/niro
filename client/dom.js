@@ -30,15 +30,15 @@
     return parts.join(' > ');
   }
 
-  function identify(element) {
-    if (!element || ignored.has(element.tagName) || element.id === 'niro-overlay' || element.closest('[data-niro-private]')) return null;
+  function identify(element, background = false) {
+    if (!element || (!background && ignored.has(element.tagName)) || element.id === 'niro-overlay' || element.closest('[data-niro-private]')) return null;
     if (element instanceof SVGElement) element = element.closest('svg') || element;
-    const safeText = element.matches(privateContent) || element.querySelector(privateContent) ? '' : text(element.innerText);
+    const safeText = background || element.matches(privateContent) || element.querySelector(privateContent) ? '' : text(element.innerText);
     const attrs = ['id', 'class', 'role'].filter(name => element.hasAttribute(name))
       .map(name => ' ' + name + '="' + escapeHtml(element.getAttribute(name).slice(0, 200)) + '"').join('');
     const tag = element.localName;
     return {
-      selector: selectorFor(element),
+      selector: selectorFor(element) || tag,
       tag,
       text: safeText,
       html: '<' + tag + attrs + '>' + escapeHtml(safeText) + '</' + tag + '>',
@@ -64,6 +64,29 @@
       if (!touchesText) return null;
     }
     return element;
+  }
+
+  function pickBackground(x, y) {
+    const hit = document.elementsFromPoint(x, y).find(node => node.id !== 'niro-overlay');
+    if (hit?.closest('[data-niro-private]')) return null;
+    const fallback = hit?.closest(openLayerSelector) || document.body || document.documentElement;
+    for (let node = hit; node; node = node.parentElement) {
+      if (!surfaces.test(node.localName) && !node.matches(openLayerSelector + ', html, body')) continue;
+      if (node.matches('[role="button"], [contenteditable]')) continue;
+      const box = node.getBoundingClientRect();
+      if (node !== document.body && node !== document.documentElement
+        && (x < box.left || x > box.right || y < box.top || y > box.bottom)) continue;
+      const { backgroundColor, backgroundImage } = getComputedStyle(node);
+      if (backgroundImage !== 'none' || !/^(?:transparent|rgba\(.+,\s*0\))$/.test(backgroundColor)) return node;
+    }
+    return fallback;
+  }
+
+  function identifyBackground(element) {
+    const target = identify(element, true);
+    if (!target) return null;
+    const style = getComputedStyle(element);
+    return { ...target, backgroundColor: style.backgroundColor, backgroundImage: style.backgroundImage !== 'none' };
   }
 
   function anchor(point) {
@@ -135,5 +158,5 @@
     mount();
   }
 
-  globalThis.NiroDOM = { identify, pick, anchor, position, watchDialogs };
+  globalThis.NiroDOM = { identify, pick, anchor, position, watchDialogs, pickBackground, identifyBackground };
 })();

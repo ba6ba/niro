@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 const penColors = new Set(['red', 'blue', 'yellow', 'white']);
-const geometry = new Set(['comment', 'circle', 'arrow', 'underline', 'scribble']);
+const geometry = new Set(['comment', 'background', 'circle', 'arrow', 'underline', 'scribble']);
 const finite = (value, max = 10_000_000) => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= max;
 const string = (value, max) => typeof value === 'string' ? value.slice(0, max) : '';
 const message = value => {
@@ -41,16 +41,22 @@ export async function addNote(store, page, input) {
   const targets = (Array.isArray(input.targets) ? input.targets : []).slice(0, 12).filter(target => typeof target?.selector === 'string')
     .map(target => ({
       selector: string(target.selector, 1200), text: string(target.text, 300), html: string(target.html, 1200),
-      tag: string(target.tag, 50), keys: (Array.isArray(target.keys) ? target.keys : []).slice(0, 8).map(value => string(value, 100))
+      tag: string(target.tag, 50), keys: (Array.isArray(target.keys) ? target.keys : []).slice(0, 8).map(value => string(value, 100)),
+      ...(kind === 'background' && { text: '', backgroundColor: string(target.backgroundColor, 100), backgroundImage: target.backgroundImage === true })
     }));
-  const stroke = kind === 'comment' ? [] : (Array.isArray(input.stroke) ? input.stroke : []).slice(0, 1200).map(point);
-  if (kind !== 'comment' && stroke.length < 2) throw new Error('Draw a longer stroke.');
+  const drawing = !['comment', 'background'].includes(kind);
+  if (kind === 'background') {
+    targets.splice(1);
+    if (!targets.length || !targets[0].selector) throw new Error('Choose a page background.');
+  }
+  const stroke = !drawing ? [] : (Array.isArray(input.stroke) ? input.stroke : []).slice(0, 1200).map(point);
+  if (drawing && stroke.length < 2) throw new Error('Draw a longer stroke.');
   const id = randomUUID();
   const note = {
     id, kind, page, anchor, targets, stroke, thread: [message(input.text)], status: 'draft',
     viewport: { width: viewport.width, height: viewport.height }
   };
-  if (kind !== 'comment') note.color = penColors.has(input.color) ? input.color : 'white';
+  if (drawing) note.color = penColors.has(input.color) ? input.color : 'white';
   if (input.shot) note.shot = await store.saveShot(id, input.shot);
   await store.update(state => {
     note.number = (state.noteSequences[page] ?? 0) + 1;
@@ -82,5 +88,16 @@ export async function updateNote(store, page, input, operation) {
     delete note.review;
     Object.assign(note, { status: 'draft', summary: '' });
     return note;
+  });
+}
+
+export async function clearNotes(store, page) {
+  return store.update(state => {
+    const notes = state.notes.filter(note => note.page === page);
+    if (notes.some(note => ['queued', 'running'].includes(note.status))) {
+      throw new Error('Wait for the current batch before clearing annotations on this page.');
+    }
+    state.notes = state.notes.filter(note => note.page !== page);
+    return { count: notes.length };
   });
 }

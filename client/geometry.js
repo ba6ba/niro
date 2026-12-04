@@ -27,6 +27,35 @@
     return { kind: 'scribble', box };
   }
 
+  function shapeStroke(tool, points) {
+    if (tool === 'pen' || points.length < 2) return points;
+    const first = points[0], last = points.at(-1);
+    if (tool === 'circle') {
+      const x = (first.x + last.x) / 2, y = (first.y + last.y) / 2;
+      const rx = Math.max(4, Math.abs(last.x - first.x) / 2);
+      const ry = Math.max(4, Math.abs(last.y - first.y) / 2);
+      return Array.from({ length: 65 }, (_, i) => {
+        const angle = i * Math.PI / 32;
+        return { x: x + rx * Math.cos(angle), y: y + ry * Math.sin(angle) };
+      });
+    }
+    const angle = Math.atan2(last.y - first.y, last.x - first.x);
+    const length = Math.min(18, distance(first, last) * .35);
+    const wing = offset => ({
+      x: last.x - length * Math.cos(angle + offset),
+      y: last.y - length * Math.sin(angle + offset)
+    });
+    return [first, last, wing(.5), last, wing(-.5)];
+  }
+
+  function drawShape(tool, points) {
+    const stroke = shapeStroke(tool, points);
+    if (tool === 'pen') return { stroke, shape: classify(stroke), marker: null };
+    const box = bounds(stroke);
+    const marker = tool === 'arrow' ? points.at(-1) : { x: box.right, y: (box.top + box.bottom) / 2 };
+    return { stroke, shape: { kind: tool, box, tip: tool === 'arrow' ? marker : undefined }, marker };
+  }
+
   function within(point, polygon) {
     let inside = false;
     for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
@@ -78,5 +107,5 @@
     return matches;
   }
 
-  globalThis.NiroGeometry = { classify, match };
+  globalThis.NiroGeometry = { classify, match, drawShape, shapeStroke };
 })();

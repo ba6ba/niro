@@ -1,4 +1,4 @@
-const actions = new Set(['state', 'shot', 'notes', 'reply', 'delete', 'review', 'send', 'undo', 'export']);
+const actions = new Set(['state', 'shot', 'notes', 'reply', 'delete', 'review', 'clear', 'send', 'undo', 'export']);
 const reads = new Set(['state', 'shot']);
 
 function pageOf(raw) {

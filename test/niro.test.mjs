@@ -217,6 +217,7 @@ test('MCP stdio client completes a queued note through scoped file tools', async
   });
   assert.match(job.prompt, /Set the desktop title/);
   assert.equal((await client('state')).notes[0].working, true);
+  await client('clear', {}, 400);
   const args = { id: job.id };
   assert.match((await tool('read', { ...args, path: '../outside.css' })).error, /listed source/);
   assert.match((await tool('read', { ...args, path: 'app.css' })).content, /48px/);
@@ -318,4 +319,30 @@ test('manual review clears send eligibility and preserves the original note numb
   assert.equal(note.reviewState, 'open');
   assert.equal(note.sendable, true);
   assert.equal((await client('notes', annotation())).number, 3);
+});
+
+test('background notes reach the agent and page clear preserves other pages and numbering', async t => {
+  const { root } = await fixture(t);
+  const bridge = await startBridge({ root, port: 0, extension: true, agent: 'mcp' });
+  t.after(() => bridge.close());
+  const token = new URL(bridge.extensionUrl).hash.slice(1);
+  const a = api(bridge.origin, token, 'https://example.test/a');
+  const b = api(bridge.origin, token, 'https://example.test/b');
+  await a('notes', annotation({ kind: 'background', targets: [] }), 400);
+  const note = await a('notes', annotation({
+    kind: 'background', text: 'Use a quiet grey background.',
+    targets: [{ selector: '.panel', backgroundColor: 'rgb(255, 255, 255)', backgroundImage: false }]
+  }));
+  assert.equal(note.targets[0].backgroundColor, 'rgb(255, 255, 255)');
+  assert.equal((await a('state')).notes[0].sendable, true);
+  const result = await a('export', {});
+  const report = await readFile(result.path, 'utf8');
+  assert.match(report, /Annotation: background/);
+  assert.match(report, /background surface/);
+  assert.match(report, /"selector": "\.panel"/);
+  await b('notes', annotation());
+  assert.equal((await a('clear', {})).count, 1);
+  assert.deepEqual((await a('state')).notes, []);
+  assert.equal((await b('state')).notes.length, 1);
+  assert.equal((await a('notes', annotation())).number, 2);
 });

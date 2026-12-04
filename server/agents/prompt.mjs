@@ -14,6 +14,7 @@ export function notePrompt(note, breakpoints) {
     'User request and follow-ups:\n' + note.thread.map(item => '- ' + item.text).join('\n'),
     'Page: ' + note.page,
     'Annotation: ' + note.kind,
+    note.kind === 'background' && 'The target is a background surface. Locate the CSS or theme value that paints this surface and apply the requested background change at the captured layout.',
     'Layout: ' + layoutFor(note.viewport, breakpoints),
     'Screen position: ' + JSON.stringify(note.anchor),
     'Target reference data:\n' + (note.targets.length ? JSON.stringify(note.targets, null, 2) : 'blank'),
