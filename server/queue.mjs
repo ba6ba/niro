@@ -130,16 +130,21 @@ export async function createQueue(root, store, config, broadcast) {
 
   return {
     isWorking: id => workingNote === id,
-    async send(page) {
+    async send(page = null) {
       if (!config.canRun) throw new Error('Start Niro in a Git project with an agent to send notes.');
       const id = randomUUID();
-      await update(state => {
-        const notes = state.notes.filter(note => note.page === page && canSendNote(note));
+      const count = await update(state => {
+        if (page === null && state.batches.some(batch => pending.has(batch.status))) {
+          throw new Error('Wait for the current batch before sending all pending annotations.');
+        }
+        const notes = state.notes.filter(note => (page === null || note.page === page) && canSendNote(note));
         if (!notes.length) throw new Error('There are no notes ready to send.');
         for (const note of notes) Object.assign(note, { status: 'queued', batchId: id, summary: '' });
         state.batches.push({ id, status: 'queued', ids: notes.map(note => note.id), files: [] });
+        return notes.length;
       });
       void drain();
+      return count;
     },
     async undo() {
       if (processing || started) throw new Error('Wait for the current batch to finish.');

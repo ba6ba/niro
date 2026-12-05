@@ -94,7 +94,7 @@ export async function startApp(port = 0) {
       const bridge = await startBridge(config);
       const info = {
         root: config.root, target: config.target?.origin || null, agent: config.agent,
-        proxyUrl: config.target ? bridge.origin : null, extensionUrl: bridge.extensionUrl || null,
+        proxyUrl: config.target ? bridge.origin : null, queueUrl: bridge.queueUrl, extensionUrl: bridge.extensionUrl || null,
         extensionFolder, mcpCommand: config.agent === 'mcp' ? { command: mcp, args: ['--root', config.root] } : null
       };
       session = { bridge, info };

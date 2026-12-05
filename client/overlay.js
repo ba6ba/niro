@@ -781,6 +781,11 @@
     }
   }
 
+  // Keep typing inside Niro before the event reaches the page's shortcut listeners.
+  for (const type of ['keydown', 'keypress', 'keyup']) {
+    textarea.addEventListener(type, event => event.stopPropagation());
+  }
+
   editor.onsubmit = event => {
     event.preventDefault();
     if (!draft || !event.isTrusted) return;

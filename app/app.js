@@ -60,6 +60,7 @@ function display(session, moveFocus = false) {
       description.append(code);
       return [term, description];
     }));
+    $('#open-queue').href = session.queueUrl;
     $('#open').hidden = !session.proxyUrl;
     if (session.proxyUrl) $('#open').href = session.proxyUrl;
     else $('#open').removeAttribute('href');
