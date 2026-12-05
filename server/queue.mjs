@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { canSendNote } from './annotations.mjs';
+import { annotationRevision, canSendNote } from './annotations.mjs';
 import { detectBreakpoints } from './breakpoints.mjs';
 import { notePrompt } from './agents/prompt.mjs';
 import { runAgent } from './agents/providers.mjs';
@@ -130,14 +130,20 @@ export async function createQueue(root, store, config, broadcast) {
 
   return {
     isWorking: id => workingNote === id,
-    async send(page = null) {
+    async send(page, approved) {
       if (!config.canRun) throw new Error('Start Niro in a Git project with an agent to send notes.');
       const id = randomUUID();
       const count = await update(state => {
         if (page === null && state.batches.some(batch => pending.has(batch.status))) {
           throw new Error('Wait for the current batch before sending all pending annotations.');
         }
-        const notes = state.notes.filter(note => (page === null || note.page === page) && canSendNote(note));
+        let notes = state.notes.filter(note => (page === null || note.page === page) && canSendNote(note));
+        if (page === null) {
+          if (!Array.isArray(approved) || !approved.length) throw new Error('Review and approve the pending annotations first.');
+          const revisions = new Map(approved.map(item => [item?.id, item?.revision]));
+          notes = notes.filter(note => revisions.get(note.id) === annotationRevision(note));
+          if (notes.length !== approved.length) throw new Error('Pending annotations changed. Review and approve them again.');
+        }
         if (!notes.length) throw new Error('There are no notes ready to send.');
         for (const note of notes) Object.assign(note, { status: 'queued', batchId: id, summary: '' });
         state.batches.push({ id, status: 'queued', ids: notes.map(note => note.id), files: [] });

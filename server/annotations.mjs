@@ -23,6 +23,10 @@ export function canSendNote(note) {
   return reviewState(note) === 'open' && ['draft', 'failed', 'undone'].includes(note.status);
 }
 
+export function annotationRevision(note) {
+  return note.thread.length + ':' + note.thread.at(-1).createdAt;
+}
+
 export function pageId(raw) {
   if (typeof raw !== 'string' || raw.length > 3000) throw new Error('The page URL is invalid.');
   let page;

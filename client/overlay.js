@@ -60,6 +60,16 @@
     .inbox-title { display: flex; align-items: center; gap: 8px; }
     .inbox h2 { font-size: 15px; font-weight: 660; }
     .inbox [data-act="close"] { font-size: 17px; line-height: 1; padding: 8px; }
+    .inbox-tabs { display: flex; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--edge); }
+    .inbox-tabs button { flex: 1; }
+    .inbox-tabs button[aria-pressed="true"] { background: #414145; border-color: #77777b; }
+    .pending-page { padding: 7px 4px; }
+    .pending-page h3 { font: 11px/1.6 var(--mono); color: var(--sub); overflow-wrap: anywhere; margin: 0 0 4px; }
+    .pending-page ol { margin: 0; padding: 0; list-style: none; }
+    .pending-page li { border-bottom: 1px solid var(--edge); padding: 7px 4px; }
+    .pending-page li p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
+    .pending-actions { justify-content: space-between; gap: 6px; }
+    .pending-actions p { width: 100%; color: var(--sub); font-size: 11px; }
     .page-context { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 15px; border-bottom: 1px solid var(--edge); color: var(--sub); font: 11px/1.4 var(--mono); }
     .site { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .page-count { flex-shrink: 0; border: 1px solid #48484c; border-radius: 5px; padding: 2px 5px; }
@@ -141,12 +151,22 @@
     <div class="shield" hidden></div><canvas aria-hidden="true"></canvas><div class="pins"><button type="button" class="pin draft-pin" data-act="resume-draft" aria-label="Resume draft" hidden>+</button><div class="saved-pins"></div></div>
     <section class="inbox" aria-labelledby="niro-inbox" hidden>
       <header><div class="inbox-title"><span class="inbox-icon" aria-hidden="true"></span><h2 id="niro-inbox">Annotations</h2></div><button data-act="close" aria-label="Close inbox">×</button></header>
+      <div class="inbox-tabs" role="group" aria-label="Annotation views">
+        <button type="button" data-act="tab-page" aria-pressed="true">This page</button>
+        <button type="button" data-act="tab-pending" aria-pressed="false">All pending</button>
+      </div>
       <div class="page-context"><span class="site"></span><span class="page-count"></span></div>
       <div class="notes" aria-label="Page notes"></div>
       <section class="clear-confirm" aria-label="Confirm clearing annotations" hidden>
         <p></p><div class="actions"><button type="button" data-act="clear-cancel">Cancel</button><button type="button" data-act="clear-confirm">Clear annotations</button></div>
       </section>
       <div class="footer"><button data-act="export">Export</button><button data-act="undo">Undo</button><button data-act="clear">Clear all</button></div>
+      <div class="notes pending-notes" aria-label="Pending annotations" hidden></div>
+      <div class="footer pending-actions" hidden>
+        <p class="pending-status" role="status"></p>
+        <button type="button" data-act="approve-pending" disabled>Approve all</button>
+        <button type="button" class="primary" data-act="send-approved" disabled>Send approved</button>
+      </div>
       <div class="status" id="niro-status" role="status"></div>
     </section>
     <section class="thread" id="niro-thread" aria-labelledby="niro-thread-title" hidden>
@@ -206,7 +226,7 @@
   }
   const $ = selector => ui.querySelector(selector);
   const shield = $('.shield'), canvas = $('canvas'), ctx = canvas.getContext('2d');
-  const inbox = $('.inbox'), notes = $('.notes'), toolbar = $('.toolbar');
+  const inbox = $('.inbox'), notes = $('.notes'), pendingNotes = $('.pending-notes'), toolbar = $('.toolbar');
   const thread = $('.thread'), editor = $('.editor'), textarea = $('textarea');
   const threadDetails = $('.thread-details');
   const menu = $('.menu'), toast = $('.toast'), pins = $('.pins'), palette = $('.palette');
@@ -262,6 +282,7 @@
   }
 
   async function refresh() {
+    if (!sendingAll) void refreshPending();
     const key = currentPage();
     if (key !== page) {
       page = key;
@@ -314,9 +335,94 @@
     scheduleDraw();
   }
 
+  let inboxTab = 'page', pendingVersion = 0, pendingSignature = '', approved = null, pendingError = '', sendingAll = false;
+  let pendingState = { notes: [], canRun: false, running: false };
+
+  function renderPending() {
+    const pending = inboxTab === 'pending';
+    btn('tab-page').setAttribute('aria-pressed', String(!pending));
+    btn('tab-pending').setAttribute('aria-pressed', String(pending));
+    for (const item of [notes, $('.page-context'), $('.footer:not(.pending-actions)')]) item.hidden = pending;
+    pendingNotes.hidden = $('.pending-actions').hidden = pending === false;
+    if (!pending) return;
+    const { notes: items, canRun, running } = pendingState;
+    const count = items.length;
+    btn('approve-pending').disabled = !count || !canRun || running || sendingAll || Boolean(approved) || Boolean(pendingError);
+    btn('send-approved').disabled = !approved || !canRun || running || sendingAll || Boolean(pendingError);
+    btn('send-approved').textContent = approved ? 'Send approved (' + approved.length + ')' : 'Send approved';
+    $('.pending-status').textContent = pendingError || (running ? 'The agent is working on a batch.'
+      : approved ? 'Approved and ready to send.'
+      : count ? (canRun ? 'Review the notes before approving.' : 'Connect an agent to send annotations.')
+      : 'No pending annotations.');
+  }
+
+  async function refreshPending() {
+    if (inbox.hidden || inboxTab !== 'pending') return;
+    const id = ++pendingVersion;
+    try {
+      const next = await request('queue-state');
+      if (id !== pendingVersion) return;
+      const signature = JSON.stringify(next.notes.map(note => [note.id, note.revision]));
+      if (signature !== pendingSignature) {
+        if (approved) notify('Pending annotations changed. Review them again.');
+        approved = null;
+        pendingSignature = signature;
+        const groups = new Map();
+        for (const note of next.notes) {
+          const group = groups.get(note.page) || [];
+          group.push(note);
+          groups.set(note.page, group);
+        }
+        pendingNotes.replaceChildren(...[...groups].map(([pageName, group]) => {
+          const section = create('section', 'pending-page');
+          const list = create('ol', '');
+          for (const note of group) {
+            const row = create('li', '');
+            row.append(create('span', 'metadata', '#' + note.number + ' · ' + note.kind));
+            for (const text of note.thread) row.append(create('p', '', text));
+            list.append(row);
+          }
+          section.append(create('h3', '', pageName), list);
+          return section;
+        }));
+      }
+      pendingState = next;
+      pendingError = '';
+    } catch (error) {
+      if (id !== pendingVersion) return;
+      approved = null;
+      pendingError = error.message;
+    }
+    renderPending();
+  }
+
+  async function sendApproved() {
+    if (!approved || sendingAll || btn('send-approved').disabled) return;
+    const batch = approved;
+    approved = null;
+    sendingAll = true;
+    ++pendingVersion;
+    renderPending();
+    try {
+      const { count } = await request('send-all', { approved: batch });
+      notify(count + (count === 1 ? ' annotation queued.' : ' annotations queued.'));
+    } catch (error) {
+      notify(error.message);
+    } finally {
+      sendingAll = false;
+      void refresh();
+    }
+  }
+
   function showInbox(open, focus = false) {
     inbox.hidden = !open;
-    if (!open) showClear(false);
+    if (!open) {
+      showClear(false);
+      approved = null;
+      ++pendingVersion;
+    }
+    renderPending();
+    if (open) void refreshPending();
     if (open && focus) btn('close').focus();
     renderControls();
     scheduleDraw();
@@ -860,6 +966,21 @@
     if (name === 'inbox' || name === 'close') {
       showInbox(name === 'inbox' && inbox.hidden, true);
       if (inbox.hidden) btn('inbox').focus();
+    } else if (name === 'tab-page' || name === 'tab-pending') {
+      inboxTab = name === 'tab-page' ? 'page' : 'pending';
+      approved = null;
+      showClear(false);
+      renderPending();
+      if (inboxTab === 'pending') void refreshPending();
+      else ++pendingVersion;
+    } else if (name === 'approve-pending') {
+      if (!btn('approve-pending').disabled) {
+        approved = pendingState.notes.map(({ id, revision }) => ({ id, revision }));
+        renderPending();
+        btn('send-approved').focus({ preventScroll: true });
+      }
+    } else if (name === 'send-approved') {
+      void sendApproved();
     } else if (name === 'clear') {
       showClear($('.clear-confirm').hidden);
     } else if (name === 'clear-cancel') {

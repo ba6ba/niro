@@ -1,5 +1,5 @@
-const actions = new Set(['state', 'shot', 'notes', 'reply', 'delete', 'review', 'clear', 'send', 'undo', 'export']);
-const reads = new Set(['state', 'shot']);
+const actions = new Set(['state', 'shot', 'queue-state', 'send-all', 'notes', 'reply', 'delete', 'review', 'clear', 'send', 'undo', 'export']);
+const reads = new Set(['state', 'shot', 'queue-state']);
 
 function pageOf(raw) {
   const url = new URL(raw);

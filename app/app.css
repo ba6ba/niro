@@ -29,8 +29,8 @@ input:not([type=checkbox]) { font: 12px var(--mono); }
 input::placeholder { color: #a1a1a6; }
 .checkbox { min-height: 32px; display: inline-flex; gap: 9px; align-items: center; cursor: pointer; }
 .checkbox input { margin: 0; width: 16px; height: 16px; accent-color: #d2d2d4; }
-button, .primary, .secondary { display: inline-block; padding: 7px 12px; border: 1px solid #535356; border-radius: 3px; background: #222224; text-decoration: none; cursor: pointer; }
-button:hover:not(:disabled), .secondary:hover { background: #343436; }
+button, .primary { display: inline-block; padding: 7px 12px; border: 1px solid #535356; border-radius: 3px; background: #222224; text-decoration: none; cursor: pointer; }
+button:hover:not(:disabled) { background: #343436; }
 button:disabled { color: #9a9a9f; cursor: default; }
 .primary { border-color: #dedee0; background: #dedee0; color: #171719; font-weight: 650; }
 .primary:hover:not(:disabled) { background: #f4f4f5; }

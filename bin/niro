@@ -34,7 +34,6 @@ async function serveBridge(values, bridgePort) {
   const extensionFolder = config.extension ? await prepareExtension(config.root) : null;
   const bridge = await startBridge(config);
   if (target) console.log('Open ' + bridge.origin);
-  console.log('All pending: ' + bridge.queueUrl);
   if (extensionFolder) {
     console.log('Load unpacked in chrome://extensions: ' + extensionFolder);
     console.log('Paste this link in the Niro extension: ' + bridge.extensionUrl);

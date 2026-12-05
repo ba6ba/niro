@@ -347,32 +347,33 @@ test('background notes reach the agent and page clear preserves other pages and 
   assert.equal((await a('notes', annotation())).number, 2);
 });
 
-test('project queue lists and sends pending annotations across pages in one batch', async t => {
+test('project queue sends only approved annotation revisions across pages', async t => {
   const { root } = await fixture(t);
   const bridge = await startBridge({ root, port: 0, extension: true, agent: 'mcp' });
   t.after(() => bridge.close());
   const extToken = new URL(bridge.extensionUrl).hash.slice(1);
-  const queueUrl = new URL(bridge.queueUrl);
-  const queueHeaders = { authorization: 'Bearer ' + queueUrl.hash.slice(1) };
   const a = api(bridge.origin, extToken, 'https://example.test/a');
   const b = api(bridge.origin, extToken, 'https://example.test/b');
-  await a('notes', annotation({ targets: [] }));
+  const first = await a('notes', annotation({ targets: [] }));
   await b('notes', annotation({ targets: [] }));
   const addressed = await b('notes', annotation({ targets: [] }));
   await b('review', { id: addressed.id, state: 'addressed' });
-  assert.match(await (await fetch(queueUrl)).text(), /All pending/);
   const stateUrl = bridge.origin + '/__niro/queue-state';
   assert.equal((await fetch(stateUrl)).status, 401);
-  assert.equal((await fetch(stateUrl, { headers: { authorization: 'Bearer ' + extToken } })).status, 404);
-  const pending = await (await fetch(stateUrl, { headers: queueHeaders })).json();
+  await a('send-all', {}, 400);
+  const pending = await a('queue-state');
   assert.deepEqual(pending.notes.map(note => note.page), ['https://example.test/a', 'https://example.test/b']);
-  assert.equal((await fetch(bridge.origin + '/__niro/state', { headers: queueHeaders })).status, 404);
-  const result = await fetch(bridge.origin + '/__niro/send-all', { method: 'POST', headers: queueHeaders });
-  assert.equal(result.status, 200);
-  assert.equal((await result.json()).count, 2);
+  const approved = notes => notes.map(({ id, revision }) => ({ id, revision }));
+  await a('reply', { id: first.id, text: 'Revised request.' });
+  await a('send-all', { approved: approved(pending.notes) }, 400);
+  const reviewed = await a('queue-state');
+  assert.deepEqual(reviewed.notes[0].thread, [first.thread[0].text, 'Revised request.']);
+  await b('notes', annotation({ targets: [] }));
+  assert.equal((await a('send-all', { approved: approved(reviewed.notes) })).count, 2);
   await waitFor(() => !bridge.running());
   assert.equal((await a('state')).notes[0].status, 'skipped');
   assert.equal((await b('state')).notes[0].status, 'skipped');
   assert.equal((await b('state')).notes[1].reviewState, 'addressed');
-  assert.deepEqual((await (await fetch(stateUrl, { headers: queueHeaders })).json()).notes, []);
+  assert.equal((await a('queue-state')).notes.length, 1);
+  assert.equal((await b('state')).notes[2].status, 'draft');
 });

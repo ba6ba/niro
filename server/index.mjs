@@ -6,17 +6,12 @@ import { WebSocketServer } from 'ws';
 import { createProxy } from './proxy.mjs';
 import { atomic, createStore } from './store.mjs';
 import { createQueue } from './queue.mjs';
-import { addNote, canSendNote, clearNotes, pageId, reviewState, updateNote } from './annotations.mjs';
+import { addNote, annotationRevision, canSendNote, clearNotes, pageId, reviewState, updateNote } from './annotations.mjs';
 import { exportNotes } from './export.mjs';
 import { detectBreakpoints, layoutFor } from './breakpoints.mjs';
 import { createWorkspace, repository } from './snapshots.mjs';
 
 const prefix = '/__niro/';
-const queueAssets = {
-  queue: ['queue.html', 'text/html'],
-  'queue.css': ['queue.css', 'text/css'],
-  'queue.js': ['queue.js', 'text/javascript']
-};
 const assetNames = new Set(['dom.js', 'geometry.js', 'overlay.js']);
 const token = () => randomBytes(32).toString('base64url');
 function equals(a, b) {
@@ -49,7 +44,7 @@ async function body(req) {
 
 export async function startBridge(config) {
   const { root, target, port, extension } = config;
-  const devToken = token(), extensionToken = token(), mcpToken = token(), queueToken = token();
+  const devToken = token(), extensionToken = token(), mcpToken = token();
   const store = await createStore(root);
   const pageOrigin = target?.origin;
   const isRepo = repository(root);
@@ -75,14 +70,9 @@ export async function startBridge(config) {
     name, await readFile(new URL('../client/' + name, import.meta.url))
   ])));
 
-  const queueFiles = new Map(await Promise.all(Object.entries(queueAssets).map(async ([route, [name, type]]) => [
-    route, { type, content: await readFile(new URL('../app/' + name, import.meta.url)) }
-  ])));
-
   function scope(req) {
     const supplied = req.headers.authorization?.replace(/^Bearer /, '');
     const source = req.headers.origin;
-    if ((!source || source === origin) && equals(supplied, queueToken)) return 'queue';
     if (target && source === origin && equals(supplied, devToken)) return 'dev';
     if (target && !source && equals(supplied, devToken)) return 'dev';
     if (extension && (!source || /^chrome-extension:\/\/[a-p]{32}$/.test(source)) && equals(supplied, extensionToken)) return 'extension';
@@ -107,38 +97,27 @@ export async function startBridge(config) {
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
       return res.end(assets.get(action));
     }
-    if (req.method === 'GET' && queueFiles.has(action)) {
-      const { type, content } = queueFiles.get(action);
-      res.writeHead(200, {
-        'content-type': type + '; charset=utf-8', 'cache-control': 'no-store',
-        'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
-        'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
-      });
-      return res.end(content);
-    }
     const access = scope(req);
     if (!access) return json(res, 401, { error: 'Connect to the local Niro bridge again.' });
     try {
-      if (access === 'queue') {
-        if (req.method === 'GET' && action === 'queue-state') {
-          const notes = store.read().notes.filter(note => canSendNote(note) || ['queued', 'running'].includes(note.status));
-          return json(res, 200, {
-            notes: notes.map(note => ({
-              page: note.page, number: note.number, kind: note.kind, status: note.status,
-              text: note.thread.at(-1).text, sendable: canSendNote(note), working: queue.isWorking(note.id)
-            })),
-            canRun, running: running()
-          });
-        }
-        if (req.method === 'POST' && action === 'send-all') {
-          return json(res, 200, { count: await queue.send() });
-        }
-        return json(res, 404, { error: 'Unknown queue operation.' });
-      }
       if (access === 'mcp') {
         if (req.method !== 'POST' || action !== 'mcp') return json(res, 404, { error: 'Unknown operation.' });
         const input = await body(req);
         return json(res, 200, await queue.mcp(input.action, input.args || {}));
+      }
+      if (req.method === 'GET' && action === 'queue-state') {
+        const notes = store.read().notes.filter(note => canSendNote(note));
+        return json(res, 200, {
+          notes: notes.map(note => ({
+            id: note.id, revision: annotationRevision(note), page: note.page, number: note.number,
+            kind: note.kind, thread: note.thread.map(message => message.text)
+          })),
+          canRun, running: running()
+        });
+      }
+      if (req.method === 'POST' && action === 'send-all') {
+        const input = await body(req);
+        return json(res, 200, { count: await queue.send(null, input.approved) });
       }
       if (req.method === 'GET' && action === 'state') {
         const page = allowedPage(url.searchParams.get('page'), access);
@@ -225,7 +204,6 @@ export async function startBridge(config) {
   }
   return {
     origin,
-    queueUrl: origin + prefix + 'queue#' + queueToken,
     extensionUrl: extension && origin + '/#' + extensionToken,
     running, close
   };
