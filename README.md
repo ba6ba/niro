@@ -1,5 +1,7 @@
 # Niro
 
+[Visit the Niro landing page and try the interactive demo.](https://ba6ba.github.io/niro/)
+
 Comment or draw on a running web app. Niro saves each annotation with the element, the page, and the viewport where you made it. From the inbox, send the notes to your coding agent or export them as Markdown with their screenshots.
 
 Niro uses Node.js and vanilla JavaScript. There is no frontend build step. [UITalk](https://github.com/haytham-breaka/uitalk) inspired the local proxy and in-page workflow.
