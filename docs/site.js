@@ -13,14 +13,15 @@ const review = byId('review');
 const handoff = byId('handoff');
 const send = byId('send');
 const status = byId('demo-status');
+const stepTitle = byId('demo-step');
 
-const instructions = {
-  idle: 'Choose Comment to pin feedback to the sample app.',
-  placing: 'Select the pin on the In review card.',
-  editing: 'Edit the example note and save it.',
-  saved: 'Note saved. Open Inbox to review it.',
-  review: 'Review your note and preview what the agent receives.',
-  handoff: 'Handoff preview ready. Reset to try again.',
+const steps = {
+  idle: ['Pin a note to the page.', 'Choose Comment in the toolbar to start.'],
+  placing: ['Pick an element.', 'Select the pin on the Add to bag button.'],
+  editing: ['Describe the change.', 'Edit the sample note or write your own.'],
+  saved: ['Your note is saved.', 'Open Inbox to review it.'],
+  review: ['Review the feedback.', 'Preview what your agent would receive.'],
+  handoff: ['Context goes with it.', 'Niro sends these details to your configured agent.'],
 };
 
 let savedNote = '';
@@ -35,7 +36,7 @@ function showStep(step) {
   pin.hidden = step === 'idle';
   pin.disabled = !placing && !savedNote;
   pin.textContent = savedNote ? '1' : '+';
-  pin.setAttribute('aria-label', savedNote ? 'Open feedback on In review card' : 'Pin feedback to In review card');
+  pin.setAttribute('aria-label', savedNote ? 'Open feedback on Add to bag' : 'Pin feedback to Add to bag');
   form.hidden = !editing;
   review.hidden = !reviewing;
   handoff.hidden = !previewing;
@@ -43,7 +44,9 @@ function showStep(step) {
   inbox.disabled = !savedNote;
   inbox.setAttribute('aria-expanded', String(reviewing || previewing));
   count.hidden = !savedNote;
-  status.textContent = instructions[step];
+  const [title, instruction] = steps[step];
+  stepTitle.textContent = title;
+  status.textContent = instruction;
 }
 
 comment.addEventListener('click', () => {
@@ -76,7 +79,7 @@ form.addEventListener('submit', (event) => {
   const viewport = byId('sample-content');
   byId('saved-note').textContent = savedNote;
   byId('sent-note').textContent = savedNote;
-  byId('handoff-context').textContent = `/overview · .status-label · ${viewport.clientWidth} × ${viewport.clientHeight}`;
+  byId('handoff-context').textContent = `${viewport.clientWidth} × ${viewport.clientHeight}`;
   showStep('saved');
   inbox.focus();
 });
