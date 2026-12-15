@@ -9,7 +9,7 @@
   <link rel="icon" href="data:,">
   <link rel="preload" href="./assets/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./site.css">
-  <script defer src="./site.js"></script>
+  <script type="module" src="./site.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -24,10 +24,11 @@
   </header>
 
   <main id="main">
-    <section class="hero wrap" aria-labelledby="hero-title">
-      <h1 id="hero-title">Point to <span class="marked">it.</span><br> <span class="hero-second">Ship the fix.</span></h1>
+    <section class="hero wrap" id="hero" aria-labelledby="hero-title">
+      <div class="hero-pointer" aria-hidden="true"></div>
+      <h1 id="hero-title"><span class="hero-line">Point to <span class="marked">it.<span class="hero-arrow" aria-hidden="true"></span></span></span> <span class="hero-line hero-second">Ship the fix.</span></h1>
       <div class="hero-copy">
-        <p>Leave feedback right on your running web app. Niro captures the element, page, and viewport so your coding agent knows where to make the change.</p>
+        <p>Pin a comment, draw an arrow, or circle the issue. Niro captures the element, page, and viewport for your coding agent.</p>
         <a class="button primary" href="#demo">Try the demo <span aria-hidden="true">↓</span></a>
       </div>
     </section>
@@ -44,6 +45,23 @@
               <span class="window-dots"><i></i><i></i><i></i></span>
               <span class="address">localhost:5173 / seating</span>
             </div>
+            <div class="demo-toolbar" id="demo-controls" role="group" aria-label="Annotation tools" hidden>
+              <span class="tool-brand" aria-hidden="true">N</span>
+              <div class="tool-choices">
+                <button type="button" id="comment" data-tool="comment" aria-pressed="false"><span aria-hidden="true">⊕</span> Comment</button>
+                <button type="button" data-tool="arrow" aria-pressed="false"><span aria-hidden="true">↗</span> Arrow</button>
+                <button type="button" data-tool="circle" aria-pressed="false"><span aria-hidden="true">○</span> Circle</button>
+                <button type="button" data-tool="background" aria-pressed="false"><span aria-hidden="true">◐</span> Background</button>
+              </div>
+              <button type="button" id="inbox" aria-expanded="false" aria-controls="demo-panel" disabled><span aria-hidden="true">▤</span> Inbox<span id="count" class="count" hidden>1</span></button>
+            </div>
+            <fieldset id="palette" class="demo-palette" hidden>
+              <legend class="sr-only" id="palette-name">Ink color</legend>
+              <span id="palette-caption" aria-hidden="true">Ink color</span>
+              <label><input type="radio" name="demo-color" value="black" checked><span>Black</span></label>
+              <label><input type="radio" name="demo-color" value="gray"><span>Gray</span></label>
+              <label><input type="radio" name="demo-color" value="white"><span>White</span></label>
+            </fieldset>
             <div class="sample-app" id="sample-content">
               <div class="sample-brand" aria-hidden="true">form objects<span>Seating</span></div>
               <div class="product">
@@ -52,34 +70,31 @@
                   <p class="product-title">Loop chair</p>
                   <p class="product-caption">A low lounge chair in black leather.</p>
                   <div class="target" id="target">
-                    <span class="add-to-bag">Add to bag <span aria-hidden="true">↗</span></span>
-                    <button id="pin" class="pin" type="button" aria-label="Pin feedback to Add to bag" hidden>+</button>
+                    <button class="add-to-bag" id="pin" type="button" aria-label="Pin feedback to Add to bag" disabled>Add to bag <span aria-hidden="true">↗</span></button>
+                    <span id="pin-marker" class="pin" aria-hidden="true" hidden>+</span>
                   </div>
                 </div>
               </div>
-            </div>
-            <div class="demo-toolbar" aria-label="Demo controls" id="demo-controls" hidden>
-              <span class="tool-brand" aria-hidden="true">N</span>
-              <button type="button" id="comment" aria-pressed="false"><span aria-hidden="true">⊕</span> Comment</button>
-              <button type="button" id="inbox" aria-expanded="false" aria-controls="demo-panel" disabled><span aria-hidden="true">▤</span> Inbox<span id="count" class="count" hidden>1</span></button>
+              <canvas id="ink-canvas" aria-hidden="true" hidden></canvas>
             </div>
           </div>
           <div class="demo-side">
             <div class="demo-guide">
               <h3 id="demo-step">Pin a note to the page.</h3>
               <p class="demo-status" id="demo-status" role="status">Try leaving feedback on this sample storefront.</p>
+              <button class="place-shape" id="place-shape" type="button" hidden>Place example</button>
               <noscript><p>Enable JavaScript to try the interactive demo.</p></noscript>
             </div>
             <div class="demo-panel" id="demo-panel" hidden>
               <form id="note-form" hidden>
-                <label for="note">Note on <strong>Add to bag</strong></label>
+                <label for="note">Note on <strong id="note-target">Add to bag</strong></label>
                 <textarea id="note" required maxlength="280" rows="3">Give this button a little more breathing room.</textarea>
                 <button class="panel-action" type="submit">Save note <span aria-hidden="true">↵</span></button>
               </form>
               <section id="review" aria-labelledby="review-title" hidden>
                 <h3 id="review-title">Inbox <span>1 note</span></h3>
                 <p id="saved-note"></p>
-                <p class="context">/seating · .add-to-bag</p>
+                <p class="context" id="review-context"></p>
                 <button class="panel-action" id="send" type="button">Preview handoff <span aria-hidden="true">↗</span></button>
               </section>
               <section id="handoff" aria-labelledby="handoff-title" hidden>
@@ -87,7 +102,8 @@
                 <p id="sent-note"></p>
                 <dl class="handoff-context">
                   <div><dt>Page</dt><dd>/seating</dd></div>
-                  <div><dt>Element</dt><dd>.add-to-bag</dd></div>
+                  <div><dt>Element</dt><dd id="handoff-target">.add-to-bag</dd></div>
+                  <div><dt>Markup</dt><dd id="handoff-markup">Comment</dd></div>
                   <div><dt>Viewport</dt><dd id="handoff-context"></dd></div>
                 </dl>
               </section>
@@ -108,7 +124,7 @@
             <div class="annotation-sample"><i></i><i></i><i></i><span>1</span></div>
           </div>
           <h3>Annotate in place</h3>
-          <p>Pin a comment or draw on the page. Attach a screenshot when the issue needs one.</p>
+          <p>Pin a comment, draw a circle or arrow in your chosen ink color, or select a background to request a color change.</p>
         </li>
         <li>
           <div class="step-visual inbox-visual" aria-hidden="true">
