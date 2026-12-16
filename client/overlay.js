@@ -204,8 +204,6 @@
     textarea:focus-visible { outline: none; }
     .attachment { padding: 0 11px; }
     .editor .actions { display: flex; align-items: center; gap: 2px; padding: 6px 6px 6px 8px; }
-    .editor .hint { display: flex; align-items: center; gap: 5px; margin: 0 4px; font-size: 11.5px; color: var(--faint); white-space: nowrap; }
-    .kbd { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border: 1px solid var(--edge-strong); border-radius: var(--r); color: var(--sub); font: 600 10.5px/1 var(--font); }
     .actions .spacer { flex: 1; }
     .thread[data-side]::before { content: ""; position: absolute; display: none; }
 
@@ -274,8 +272,6 @@
     .intents button { height: 22px; padding: 0 7px; border: 1px solid var(--edge); color: var(--sub); font-size: 11.5px; font-weight: 500; border-radius: var(--r); transition: border-color .1s, color .1s; }
     .intents button:hover { border-color: var(--edge-strong); color: var(--fg); background: var(--hover); }
     .intents:empty { display: none; }
-    .editor .hint { gap: 4px; }
-    .editor .hint .sep { color: var(--edge-strong); margin: 0 2px; }
 
     /* ---------- Inbox: summary, progress, filters, railed rows ---------- */
     .inbox-summary { padding: 10px 12px 0; display: grid; gap: 7px; }
@@ -303,8 +299,6 @@
     .noteToggle .reply { margin: 3px 0 0 30px; font-size: 12px; color: var(--sub); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .noteToggle .reply::before { content: "↳ "; color: var(--faint); }
     .noteToggle .metadata .cost { flex: none; color: var(--faint); }
-    .empty .keys { display: flex; gap: 14px; margin-top: 10px; color: var(--faint); font-size: 12px; }
-    .empty .keys span { display: inline-flex; gap: 6px; align-items: center; }
     .inbox > .footer:not(.pending-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 8px; }
     .inbox > .footer .send { order: -1; flex: 1 0 100%; height: 34px; justify-content: center; margin-bottom: 6px; font-size: 13px; }
     .inbox > .footer .agent-chip { margin-left: auto; }
@@ -408,7 +402,6 @@
             <button type="button" class="icon-btn" data-act="capture" aria-label="Attach a screenshot" title="Screenshot">${icon('camera')}</button>
             <button type="button" class="icon-btn" data-act="attach" aria-label="Attach an image" title="Attach image">${icon('image')}</button>
             <input type="file" accept="image/png,image/jpeg" hidden>
-            <span class="hint"><span class="kbd">↵</span>post<span class="sep">·</span><span class="kbd">⇧↵</span>newline<span class="sep">·</span><span class="kbd">esc</span></span>
             <span class="spacer"></span>
             <button type="button" data-act="cancel">Cancel</button>
             <button class="primary" type="submit">Post</button>
@@ -684,7 +677,7 @@
     $('.status').textContent = status;
     const drawingHint = { pen: 'draw on the page', circle: 'drag corner to corner', arrow: 'drag toward the target' };
     const hint = mode === 'comment' ? ['Comment', 'click an element'] : mode === 'background' ? ['Background', 'click a section'] : mode === 'pen' ? [drawingTool === 'pen' ? 'Pen' : drawingTool[0].toUpperCase() + drawingTool.slice(1), drawingHint[drawingTool]] : null;
-    $('.tip').replaceChildren(...(hint ? [create('b', '', hint[0]), document.createTextNode(' · ' + hint[1] + ' · Esc to stop')] : []));
+    $('.tip').replaceChildren(...(hint ? [create('b', '', hint[0]), document.createTextNode(' · ' + hint[1])] : []));
     const count = view.notes.filter(note => note.sendable).length;
     const send = btn('send');
     const label = view.running ? 'Agent working' : count ? 'Send ' + count + (count === 1 ? ' note' : ' notes') : 'Send';
@@ -850,9 +843,7 @@
       if (view.notes.length) {
         empty.append(create('strong', '', inboxFilter === 'open' ? 'Nothing open' : 'Nothing done yet'), create('span', '', inboxFilter === 'open' ? 'Every note on this page is handled.' : 'Notes move here once the agent applies them or you mark them addressed.'));
       } else {
-        const keys = create('div', 'keys');
-        keys.append(...[['C', 'comment'], ['P', 'draw'], ['I', 'inbox']].map(([key, word]) => { const item = create('span', ''); item.append(create('span', 'kbd', key), document.createTextNode(word)); return item; }));
-        empty.append(create('strong', '', 'No notes on this page'), create('span', '', 'Point at anything and say what should change. Notes stay here until you send them.'), keys);
+        empty.append(create('strong', '', 'No notes on this page'), create('span', '', 'Point at anything and say what should change. Notes stay here until you send them.'));
       }
       notes.append(empty);
     }
@@ -1272,11 +1263,6 @@
     textarea.addEventListener(type, event => event.stopPropagation());
   }
 
-  textarea.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' || event.shiftKey || event.isComposing || !event.isTrusted) return;
-    event.preventDefault();
-    postDraft();
-  });
   editor.onsubmit = event => {
     event.preventDefault();
     if (event.isTrusted) postDraft();
@@ -1556,20 +1542,6 @@
     showMenu(false);
   }
 
-  document.addEventListener('keydown', event => {
-    if (!event.isTrusted || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || collapsed) return;
-    const target = event.composedPath()[0];
-    if (target?.isContentEditable || /^(input|textarea|select)$/i.test(target?.tagName || '')) return;
-    const key = event.key.toLowerCase();
-    if (key === 'escape' && (mode || !inbox.hidden || !menu.hidden || !agentPanel.hidden)) {
-      if (mode) modeTo(''); else if (!agentPanel.hidden) agentPanel.hidden = true; else { showInbox(false); showMenu(false); }
-    } else if (key === 'c' || key === 'p') {
-      startTool(key === 'c' ? 'comment' : 'pen');
-    } else if (key === 'i') {
-      act('inbox');
-    } else return;
-    event.preventDefault();
-  }, true);
   document.addEventListener('pointerdown', event => {
     if (event.isTrusted && !event.composedPath().includes(host)) dismissOutside();
   }, true);
