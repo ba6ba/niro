@@ -24,7 +24,9 @@ credentials, Claude Code or OpenCode.
 | `server/store.mjs` | Atomic state file, screenshots | `store.test.mjs` |
 | `server/snapshots.mjs` | Scoped workspace, Git snapshots, apply and undo | `workspace.test.mjs` |
 | `server/queue.mjs` | Batches, MCP job, undo | `queue.test.mjs` |
-| `server/agents/` | `index.mjs` loop, `protocol.mjs`, one module per provider | `agents.test.mjs` |
+| `server/agents/` | `index.mjs` loop, `protocol.mjs`, `tools.mjs`, one module per provider | `agents.test.mjs` |
+| `server/agents/locate.mjs` | Pre-search source for a note's target | `locate.test.mjs` |
+| `plugin/` | Claude Code plugin (`niro-mcp` + `/niro`) | `claude plugin validate ./plugin` |
 | `server/proxy.mjs` | Dev-server proxy, overlay injection, CSP | `proxy.test.mjs` |
 | `server/index.mjs` | Bridge routes and auth scopes | `bridge-auth.test.mjs`, `niro.test.mjs` |
 | `server/breakpoints.mjs`, `export.mjs`, `agents/prompt.mjs` | Layout detection, Markdown export, prompt | `prompt-export.test.mjs` |
@@ -38,8 +40,11 @@ launcher, and the review queue.
 
 ## Adding an agent provider
 
-1. Add `server/agents/<name>.mjs` exporting `needsWorkdir`, an optional `prepare(cwd)`, and
-   `complete(config, messages, cwd)`, which returns the model's text for the next turn.
+1. Add `server/agents/<name>.mjs`. Either export `run(config, task, workspace, context)` and drive
+   the model yourself (native tool use, as `anthropic.mjs` does, or over MCP, as
+   `claude-code.mjs` does), or export `needsWorkdir`, an optional `prepare(cwd)`, and
+   `complete(config, messages, cwd)` returning `string | { text, usage }` to reuse the JSON loop.
+   Return `usage` so the note can show its cost.
 2. Register it in `providers` in `server/agents/index.mjs`, and in `modes` in `server/config.mjs`.
 3. Unit-test its argument building and output parsing. Pass a fake `exec` and don't call the real CLI.
 4. Document its isolation in the SPEC table.

@@ -9,8 +9,11 @@ how to use it. When the code and this file disagree, fix one of them in the same
    (one page) or **Approve all, then Send approved** (every page in the project).
 2. **An annotation is a thread.** It has the user's first note and up to 24 follow-ups (25
    messages in all). A follow-up turns the note back into a draft and clears its manual review.
-3. **Blank notes are never sent.** A note with no target goes straight to `skipped` with
-   *Not enough context*, without calling the agent.
+3. **Blank pins act only on their surface.** A comment pinned on empty space records the surface
+   under it (`note.surface`: selector, tag, opening tag, background). The agent acts only if the
+   request is about that surface (background, color, spacing, border, size) and otherwise skips
+   with *Not enough context*. A note with neither target nor surface is skipped without calling
+   the agent.
 4. **An agent cannot claim success without an edit.** If it finishes with `applied` but staged no
    change, the note becomes `skipped` / *Not enough context*.
 5. **User edits win.** Apply and Undo both refuse to touch a file whose bytes or mode changed
@@ -29,7 +32,8 @@ bin/niro ──► server/app.mjs (launcher, --app)
                ├─ annotations.mjs  note validation and review state
                ├─ store.mjs        .niro/annotations.json + screenshots
                ├─ queue.mjs        batches, the agent job, undo
-               │    ├─ agents/index.mjs   run loop (adapter, builtin, opencode)
+               │    ├─ agents/index.mjs   providers + JSON chat loop
+               │    ├─ agents/locate.mjs  pre-search source for the note's target
                │    └─ snapshots.mjs      scoped workspace + git snapshots
                ├─ breakpoints.mjs  project breakpoint detection
                └─ export.mjs       Markdown export
@@ -142,24 +146,37 @@ named `secret(s)` or `credential(s)`, names that look like env, secret, credenti
 files, and lockfiles. Files must be regular, single-link, valid UTF-8 without NUL bytes, and
 under 180 KB, and must not sit behind a symlinked folder. A batch can edit at most 30 files.
 
-### Chat-loop providers (`server/agents/`)
+### Providers (`server/agents/`)
 
-| Module | Transport | Isolation |
+Before any provider runs, `locate.mjs` searches the workspace for the note's ids, classes and
+text (and a bare surface's CSS rule), scores files by distinct hits, and puts up to three merged
+±10-line windows (6 000 chars) in the prompt as reference data. Most notes then need no
+`list`/`search` turns.
+
+| Agent | Module | How it talks to the model |
 | --- | --- | --- |
-| `adapter.mjs` | `fetch` to an OpenAI-compatible endpoint | HTTPS required unless loopback. Redirects refused. |
-| `builtin.mjs` | `claude --print` | `--safe-mode --tools '' --disallowedTools '*' --strict-mcp-config` in an empty temp dir |
-| `opencode.mjs` | `opencode run --standalone` | deny-all `niro` agent config in an empty temp dir |
+| `anthropic` | `anthropic.mjs` | Messages API through `@anthropic-ai/sdk` (optional dependency). Native, parallel tool use with `list`/`search`/`read`/`replace`/`finish`, top-level prompt caching, `output_config.effort` (default `medium`). Default model `claude-opus-5-5`. |
+| `builtin` | `claude-code.mjs` | Runs `claude --print` headless as an MCP client of this bridge: `--strict-mcp-config --mcp-config {niro-mcp} --tools "" --allowedTools mcp__niro__niro_*` with Niro's instruction as `--system-prompt`, in an empty temp dir. It works the note through the same MCP job as an external client. Usage comes from Claude Code's JSON result. |
+| `adapter` | `adapter.mjs` | JSON chat loop over an OpenAI-compatible endpoint. HTTPS required unless loopback. Redirects refused. |
+| `opencode` | `opencode.mjs` | JSON chat loop over `opencode run --standalone` with a deny-all `niro` agent config. |
 
-A provider exports `needsWorkdir`, an optional `prepare(cwd)`, and
-`complete(config, messages, cwd) → string`. `agents/index.mjs` runs the loop:
+A provider exports either `run(config, task, workspace, context) → { status, summary, usage }`, or
+`complete(config, messages, cwd) → string | { text, usage }` for the JSON chat loop in
+`agents/index.mjs`:
 
-1. Send `[system: protocol, user: prompt]`. Vision adapters get the screenshot as an `image_url` part.
+1. Send `[system: protocol + instruction, user: prompt]`. Vision adapters get the screenshot.
 2. Decode the answer as one JSON object (a single ``` fence is tolerated).
-3. `{ status: 'applied' | 'skipped' }` ends the loop. `{ tool, args }` runs on the workspace, and
-   the result, or `{ error }`, goes back as the next user turn.
-4. The loop fails after 18 turns, or when the transcript passes 100 000 chars.
+3. `{ tool, args }` or `{ tools: [...] }` (1–6 operations) runs on the workspace, and the results,
+   or `{ error }`, go back in one user turn.
+4. `{ status, summary, edits? }` ends the loop. Final `edits` are staged first; if any fails, the
+   errors go back and the loop continues.
+5. The loop fails after 18 turns, or when the transcript passes 100 000 chars.
 
-CLI providers time out after 120 s and are killed if their output passes 250 000 chars.
+Every result carries `usage` `{ turns, toolCalls, inputTokens, outputTokens, cacheReadTokens,
+costUsd }`, stored on the note when non-zero and shown in its thread.
+
+API keys entered in the launcher stay in memory for the session. They are never written to
+`.niro/`, returned by the API, or logged.
 
 ### MCP (`bin/niro-mcp`)
 
@@ -169,7 +186,7 @@ CLI providers time out after 120 s and are killed if their output passes 250 000
 
 | Tool | Meaning |
 | --- | --- |
-| `niro_next` | The active job `{ id, prompt, screenshot }`, or `{ waiting: true }` |
+| `niro_next` | `{ wait? }` (0–120 s long-poll). The active job `{ id, prompt, screenshot }`, or `{ waiting: true }` |
 | `niro_list`, `niro_search`, `niro_read`, `niro_replace` | Workspace tools, scoped to job `id` |
 | `niro_finish` | `{ id, status: applied \| skipped, summary }` |
 

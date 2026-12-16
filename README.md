@@ -36,7 +36,7 @@ Open the URL printed by Niro. Select **Comment**, **Pen**, or **Inbox** in the t
 - **Inbox** lists the notes on the current page. Select a note to open its thread beside the pin and review its layout, show its screenshot, add a follow-up, or delete it. Applied edits mark their notes addressed. For a fix made outside Niro, choose **Mark addressed**. An addressed note shows a checkmark pin and clears its drawing. Choose **Resolve** to remove its pin from the page while keeping the thread in the inbox. **Clear all** removes saved annotations on the current page after confirmation.
 - **Screenshot** captures a browser tab with permission, or the active tab when using the extension. **Attach image** accepts PNG and JPEG files up to 4 MB.
 - **All pending** in the Annotations panel lists drafts across the project. Review the list, select **Approve all**, then select **Send approved**.
-- **Send** in the toolbar queues the page's drafts. The active pin shows a loading indicator while the agent works on its note. The agent receives the captured viewport and any detected width breakpoints. Blank annotations and requests the agent cannot resolve get **Not enough context**.
+- **Send** in the toolbar queues the page's drafts. The active pin shows a loading indicator while the agent works on its note. The agent receives the captured viewport and any detected width breakpoints. A comment pinned on empty space is sent with the surface under it: the agent changes that surface (for example its background) when the note asks for it, and otherwise answers **Not enough context**. Each finished note shows its turns, tokens and cost.
 - **Undo** restores the files from the latest applied batch. If a file changed after the batch, Niro reports the conflict before restoring any files.
 - **Export** saves a `notes.md` file and its screenshot folder under `.niro/exports/`. The report contains a ready-to-use agent prompt for each note.
 
@@ -54,13 +54,14 @@ Extension-only sessions default to export mode and work in a directory without G
 
 | Mode | Setup |
 | --- | --- |
-| `builtin` | Default for a dev server. Use a recent Claude Code release and sign in through the Claude CLI. |
+| `anthropic` | Claude API with your key: enter it in `niro --app`, set `ANTHROPIC_API_KEY`, or sign in with `ant auth login`. `--model` (default `claude-opus-5-5`) and `--effort` (default `medium`). Install the optional `@anthropic-ai/sdk` dependency. |
+| `builtin` | Default for a dev server. Runs your installed Claude Code headless with only Niro's file tools, under its existing sign-in. |
 | `adapter` | Set `NIRO_API_URL` to a full OpenAI-compatible chat completions URL, `NIRO_MODEL` to the model name, and `NIRO_API_KEY` if the endpoint requires one. Local HTTP endpoints are supported. Add `--vision` to pass captured screenshots to a compatible model. |
 | `opencode` | Use OpenCode 2.x with a configured provider. Pass `--model provider/model` to select a model. |
-| `mcp` | Start with `--agent mcp` and add the stdio server below to your MCP client. |
+| `mcp` | Your own agent pulls the notes. For Claude Code, start it in the project with `claude --plugin-dir /path/to/niro/plugin` and run `/niro` (see [plugin/README.md](plugin/README.md)). For other clients, add the stdio server below. |
 | `none` | Use the annotation and Markdown export workflow without an agent. |
 
-Niro gives these integrations tools to list, search, read, and stage exact replacements in the project's existing text source files. An MCP client can retrieve the current sent note with `niro_next`, use its job ID for the file tools, and complete it with `niro_finish`.
+Niro gives these integrations tools to list, search, read, and stage exact replacements in the project's existing text source files. Before calling a model, Niro pre-searches the source for the note's target and includes the likely snippets, so most notes finish in two or three turns. An MCP client can retrieve the current sent note with `niro_next` (pass `wait` to long-poll), use its job ID for the file tools, and complete it with `niro_finish`.
 
 ```json
 {
