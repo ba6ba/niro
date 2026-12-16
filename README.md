@@ -77,4 +77,9 @@ The proxy is for loopback development origins. Use the Chrome extension for depl
 
 ## Development
 
-Run `npm test` for geometry, bridge, adapter, undo, export, and MCP integration checks. The test suite starts local servers on ephemeral ports.
+```sh
+npm test        # unit tests for every server module, the agent loop, MCP stdio, plus end-to-end flows
+npm run check   # syntax check, no build step
+```
+
+The test suite starts local servers on ephemeral ports and needs only `git` on `PATH`. See [SPEC.md](SPEC.md) for behaviour and module contracts, and [CONTRIBUTING.md](CONTRIBUTING.md) for the module map and how to add an agent provider.
