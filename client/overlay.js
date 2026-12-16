@@ -24,6 +24,12 @@
     send: '<path d="M5 12h12.5"/><path d="M12.5 6.5 18 12l-5.5 5.5"/>',
     minus: '<path d="M6 12h12"/>',
     camera: '<path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z"/><circle cx="12" cy="13.2" r="3.2"/>',
+    handoff: '<path d="M4 12h11"/><path d="M11 7.5 15.5 12 11 16.5"/><path d="M19.5 5v14"/>',
+    exportMd: '<path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
+    undo: '<path d="M9 14.5 4.5 10 9 5.5"/><path d="M4.5 10h10a5 5 0 0 1 0 10H11"/>',
+    trash: '<path d="M5 7h14"/><path d="M9.5 7V5.5h5V7"/><path d="M6.8 7l.9 11.2A1.5 1.5 0 0 0 9.2 19.6h5.6a1.5 1.5 0 0 0 1.5-1.4L17.2 7"/>',
+    background: '<path d="M4.5 4.5h15v15h-15z"/><path d="M4.5 12 12 4.5M4.5 19.5l15-15M12 19.5l7.5-7.5"/>',
+    check: '<path d="M5.5 12.5l4 4 9-9"/>',
     image: '<path d="M4.5 5.5h15v13h-15z"/><path d="M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5"/><circle cx="15.5" cy="9.5" r="1.2"/>'
   };
   const icon = name => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + paths[name] + '</svg>';
@@ -77,11 +83,12 @@
 
     /* Toolbar: compact strip, 32px cells, one divider */
     .toolbar, .launcher { position: absolute; z-index: 7; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; white-space: nowrap; background: var(--bg); border: 1px solid var(--edge); border-radius: 6px; padding: 3px; pointer-events: auto; user-select: none; -webkit-user-select: none; }
-    .brand { width: 22px; height: 32px; display: grid; place-items: center; color: var(--faint); }
-    .brand .i { width: 12px; height: 12px; stroke-width: 2; }
-    .launcher { width: 36px; height: 36px; padding: 0; justify-content: center; }
-    .launcher .brand { color: var(--fg); }
+    .grip { width: 22px; height: 32px; display: grid; place-items: center; color: var(--faint); border-radius: 4px; }
+    .grip:hover { color: var(--fg); background: var(--hover); }
+    .grip .i, .launcher .i { width: 12px; height: 12px; stroke-width: 2; }
+    .launcher { width: 34px; height: 34px; padding: 0; justify-content: center; color: var(--fg); cursor: pointer; }
     .launcher:hover { background: var(--hover); }
+    .launcher .count { position: absolute; top: -5px; right: -5px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 3px; background: var(--accent); color: var(--on-accent); font: 700 9.5px/14px var(--font); text-align: center; box-shadow: 0 0 0 2px var(--bg); }
     .tool { position: relative; height: 32px; min-width: 32px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 7px; color: var(--sub); transition: background .1s, color .1s; }
     .tool .i { width: 18px; height: 18px; }
     .tool:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
@@ -91,16 +98,10 @@
     .toolbar .separator { width: 1px; height: 18px; background: var(--edge); margin: 0 3px; flex: none; }
     .count:empty { display: none; }
     .tool[data-act="inbox"] .count { position: absolute; top: 1px; right: 0; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 3px; background: var(--accent); color: var(--on-accent); font: 700 9.5px/14px var(--font); text-align: center; box-shadow: 0 0 0 2px var(--bg); }
-    .send { padding: 0 10px 0 8px; font-weight: 700; }
-    .toolbar .send:not(:disabled) { background: var(--accent); color: var(--on-accent); }
-    .toolbar .send:not(:disabled):hover { background: #fff; }
-    .send .i { width: 15px; height: 15px; stroke-width: 2; }
-    .send-count { font: 700 11px var(--font); opacity: .7; }
     .pen-group { display: flex; position: relative; align-items: center; }
-    .tool[data-act="pen"] { padding-right: 4px; }
-    .tool[data-act="pen"] .swatch { width: 7px; height: 7px; margin-left: -4px; align-self: flex-end; margin-bottom: 7px; }
-    .tool[data-act="palette"] { min-width: 16px; width: 16px; padding: 0; margin-left: -2px; }
-    .chevron { width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-1px) rotate(45deg); }
+    .sw { width: 16px; height: 32px; margin-left: -2px; display: grid; place-items: center; border-radius: 4px; }
+    .sw:hover, .sw[aria-expanded="true"] { background: var(--hover); }
+    .sw .swatch { width: 8px; height: 8px; }
     .swatch { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--ink, #fff); box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
     .palette { position: absolute; bottom: calc(100% + 8px); left: 0; display: grid; border: 1px solid var(--edge); border-radius: var(--r); background: var(--bg); }
     .palette-row { display: flex; }
@@ -116,23 +117,24 @@
     .inbox, .thread, .menu, .tip, .toast { background: var(--bg); border: 1px solid var(--edge); border-radius: var(--r); animation: niro-in .12s cubic-bezier(.25,.6,.3,1); }
     .inbox { position: absolute; z-index: 4; right: 16px; bottom: 72px; width: min(360px, calc(100vw - 32px)); max-height: min(62vh, 560px); display: flex; flex-direction: column; pointer-events: auto; overflow: hidden; }
     .inbox header { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--edge); }
+    .inbox-tabs { display: flex; align-items: baseline; gap: 12px; flex: 1; min-width: 0; }
+    .inbox-tabs button { height: auto; padding: 0; font-size: 13.5px; font-weight: 700; color: var(--faint); border-radius: 0; }
+    .inbox-tabs button:hover { color: var(--fg); background: none !important; }
+    .inbox-tabs button[aria-pressed="true"] { color: var(--fg); }
     .inbox h2, .inbox p, .thread h2 { margin: 0; }
-    .inbox-title { flex: 1; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-    .inbox h2 { font-size: 13.5px; font-weight: 700; }
-    .inbox .page-count { color: var(--faint); font-size: 12px; }
-    .inbox-tabs { display: flex; padding: 0 6px; gap: 2px; border-bottom: 1px solid var(--rule); }
-    .inbox-tabs button { height: 32px; padding: 0 8px; border-radius: 0; border-bottom: 2px solid transparent; color: var(--faint); }
-    .inbox-tabs button:hover { color: var(--fg); }
-    .inbox-tabs button[aria-pressed="true"] { color: var(--fg); border-bottom-color: var(--accent); }
-    .page-context { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px 4px; color: var(--faint); font-size: 12px; }
-    .site { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: 11.5px; }
+    .inbox h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .inbox .page-count { color: var(--faint); font-size: 12px; font-weight: 400; white-space: nowrap; }
+    .page-context { display: none; }
+    .group { font-size: 12px; color: var(--faint); padding: 12px 12px 4px; display: flex; gap: 8px; align-items: baseline; }
     .notes { flex: 1; overflow: auto; padding: 0 0 4px; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
     .empty { padding: 18px 12px 20px; color: var(--sub); line-height: 1.6; }
     .empty strong { display: block; color: var(--fg); font-weight: 700; }
     .note { border: 0; }
     .noteToggle { width: 100%; display: flex; flex-direction: column; gap: 1px; padding: 7px 12px; text-align: left; transition: background .1s; border-radius: 0; }
     .noteToggle:hover, .note.selected .noteToggle { background: var(--hover); }
-    .noteToggle .metadata { margin: 0 0 0 30px; }
+    .noteToggle .metadata { margin: 0 0 0 30px; display: flex; gap: 6px; }
+    .noteToggle .metadata .sel { font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .noteToggle .metadata time { flex: none; }
     .noteTitle { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
     .number { min-width: 20px; height: 18px; padding: 0 4px; flex: none; display: grid; place-items: center; font: 700 11px/1 var(--font); color: var(--fg); border: 1px solid var(--edge-strong); margin-top: 1px; }
     .number .spinner { width: 9px; height: 9px; border-width: 1.5px; }
@@ -149,26 +151,36 @@
     .pending-page li + li { border-top: 1px solid var(--rule); }
     .pending-page li p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
     .footer { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 6px 6px 6px 12px; border-top: 1px solid var(--edge); }
-    .footer [data-act="clear"] { margin-left: auto; }
     .footer [data-act="clear"]:hover:not(:disabled) { color: var(--err); }
+    .footer .spacer { flex: 1; }
+    .footer .primary .i, .menu .i { width: 15px; height: 15px; }
+    .footer .primary .i { width: 13px; height: 13px; stroke-width: 2; }
+    .footer .send .count { opacity: .7; }
     .pending-actions p { width: 100%; color: var(--faint); font-size: 12px; }
     .clear-confirm { padding: 8px 6px 8px 12px; border-top: 1px solid var(--edge); color: var(--err); font-size: 12.5px; }
     .clear-confirm .actions { justify-content: flex-end; margin-top: 6px; }
     .clear-confirm [data-act="clear-confirm"] { background: var(--err); color: var(--on-accent); font-weight: 700; }
-    .status { color: var(--faint); font-size: 12px; padding: 0 12px 8px; overflow-wrap: anywhere; }
-    .status:empty { display: none; }
+    .status-block { padding: 6px 12px 4px; display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+    .srow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .srow .d { width: 6px; height: 6px; flex: none; background: var(--faint); }
+    .srow .d.ok { background: var(--ok); } .srow .d.warn { background: var(--warn); } .srow .d.err { background: var(--err); }
+    .srow .l { color: var(--faint); width: 56px; flex: none; }
+    .srow .v, .status { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .mdiv { height: 1px; background: var(--edge); margin: 4px 0; }
 
     /* Thread and composer */
     .thread { position: absolute; z-index: 5; display: flex; flex-direction: column; width: 344px; max-height: min(520px, calc(100vh - 24px)); pointer-events: auto; overflow: hidden; }
     .thread header { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--edge); }
     .thread h2 { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .thread h2 b { display: block; font: 500 12px/1.3 var(--mono); overflow: hidden; text-overflow: ellipsis; }
+    .thread h2 small { display: block; font-size: 11.5px; font-weight: 400; color: var(--faint); }
     .thread.composing header { display: none; }
     .thread-body { overflow: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
     .noteMore { padding: 2px 12px 0; }
     .messages p { margin: 0; padding: 9px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
     .messages p + p { border-top: 1px solid var(--rule); }
     .noteMore .metadata { white-space: normal; padding: 1px 0; }
-    .noteMore .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--fg); margin: 2px 0 4px; }
+    .noteMore .chip, .group .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--fg); margin: 2px 0 4px; }
     .chip i { width: 7px; height: 7px; background: var(--sub); }
     .chip[data-state="draft"] i { background: var(--accent); }
     .chip[data-state="queued"] i { background: transparent; outline: 1.5px dashed var(--accent); outline-offset: -1.5px; }
@@ -202,7 +214,19 @@
     .shield { z-index: 1; pointer-events: auto; touch-action: none; cursor: crosshair; }
     canvas { pointer-events: none; z-index: 2; width: 100%; height: 100%; }
     .pins { pointer-events: none; z-index: 3; }
-    .pin { position: absolute; display: grid; place-items: center; width: 22px; min-width: 22px; height: 22px; padding: 0 3px; font: 700 11.5px/1 var(--font); color: #fff; background: var(--on-accent); border: 1.5px solid #fff; outline: 1px solid rgba(0,0,0,.7); border-radius: 0; pointer-events: auto; transform: translate(-50%, -50%); transition: background .1s, color .1s; }
+    .pin { position: absolute; display: grid; place-items: center; width: 22px; min-width: 22px; height: 22px; padding: 0 3px; font: 700 11.5px/1 var(--font); color: #fff; background: var(--on-accent); border: 1.5px solid #fff; outline: 1px solid rgba(0,0,0,.7); border-radius: 0; pointer-events: auto; transform: translateY(-100%); transition: background .1s, color .1s; }
+    .pin::after { content: ""; position: absolute; left: -4.5px; bottom: -4.5px; width: 5px; height: 5px; background: #fff; outline: 1px solid #000; }
+    .pin[data-state="skipped"] { color: var(--warn); } .pin[data-state="failed"] { color: var(--err); }
+    .pin[data-state="queued"] { border-style: dashed; }
+    .peek { position: absolute; z-index: 6; width: 240px; padding: 8px 10px; font-size: 12px; pointer-events: none; background: var(--bg); border: 1px solid var(--edge); border-radius: var(--r); }
+    .peek .pm { display: flex; gap: 8px; align-items: baseline; color: var(--sub); font-size: 11.5px; margin-bottom: 4px; min-width: 0; }
+    .peek .pm span:last-child { font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .peek .chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--fg); flex: none; }
+    .peek .pt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .hl { position: absolute; z-index: 2; left: 0; top: 0; pointer-events: none; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; }
+    .hl-label { position: absolute; left: -2.5px; bottom: calc(100% + 1px); display: flex; gap: 8px; align-items: baseline; padding: 2px 6px; background: #000; color: #fff; font: 500 11px/1.35 var(--mono); white-space: nowrap; }
+    .hl-label.below { bottom: auto; top: calc(100% + 1px); }
+    .hl-label small { font: 400 11px/1.35 var(--font); color: var(--sub); }
     .pin:hover:not(:disabled), .pin[aria-current="true"] { background: #fff; color: var(--on-accent); }
     .pin[aria-current="true"] { outline: 2px solid #000; }
     .pin.addressed { color: var(--ok); background: #2a2a2a; font-size: 13px; }
@@ -212,13 +236,18 @@
     .spinner { display: block; width: 11px; height: 11px; border: 1.5px solid currentColor; border-right-color: transparent; border-bottom-color: transparent; border-radius: 50%; animation: niro-spin .8s linear infinite; }
 
     /* Tips, toasts, menu */
-    .tip, .toast { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); padding: 6px 10px; font-size: 12.5px; pointer-events: none; }
-    .tip { bottom: 66px; color: var(--sub); white-space: nowrap; }
-    .toast { bottom: 104px; overflow-wrap: anywhere; pointer-events: auto; }
+    .tip b { color: var(--fg); font-weight: 600; }
+    .tip { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); bottom: 66px; padding: 4px 8px; font-size: 12px; color: var(--sub); white-space: nowrap; pointer-events: none; }
+    .toast { position: absolute; z-index: 8; right: 16px; bottom: 16px; max-width: min(380px, calc(100vw - 32px)); min-width: 220px; padding: 9px 11px; overflow-wrap: anywhere; white-space: pre-wrap; pointer-events: auto; }
     .toast:empty, .tip:empty { display: none; }
     .menu { position: absolute; right: 0; bottom: calc(100% + 8px); display: grid; width: 240px; padding: 4px 0; }
-    .menu button { width: 100%; height: auto; padding: 7px 12px; border-radius: 0; color: var(--fg); font-weight: 400; text-align: left; }
-    .menu button[aria-pressed="true"] { color: var(--fg); background: var(--active); }
+    .menu { width: 272px; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+    .menu button span:not(.muted):not(.switch) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .menu button { width: 100%; height: auto; display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 0; color: var(--fg); font-weight: 400; text-align: left; }
+    .menu button .i { color: var(--sub); }
+    .menu button .muted { margin-left: auto; color: var(--faint); }
+    .menu button[aria-pressed="true"] .switch { background: var(--accent); border-color: var(--accent); }
+    .switch { margin-left: auto; width: 13px; height: 13px; border: 1.5px solid var(--edge-strong); flex: none; }
 
     @keyframes niro-in { from { opacity: 0; } }
     @keyframes niro-spin { to { transform: rotate(360deg); } }
@@ -229,33 +258,42 @@
       .send-label { display: none; }
       .inbox { right: 8px; width: calc(100vw - 16px); bottom: 60px; }
       .tip { bottom: 56px; }
-      .toast { bottom: 92px; }
+      .toast { left: 16px; right: 16px; top: 16px; bottom: auto; }
     }
     @media (forced-colors: active) { .inbox, .thread, .toolbar, .menu { border: 1px solid CanvasText; } }
   `;
   const ui = document.createElement('div');
   ui.className = 'ui';
   ui.innerHTML = `
-    <div class="shield" hidden></div><canvas aria-hidden="true"></canvas><div class="pins"><button type="button" class="pin draft-pin" data-act="resume-draft" aria-label="Resume draft" hidden></button><div class="saved-pins"></div></div>
+    <div class="shield" hidden></div><canvas aria-hidden="true"></canvas><div class="pins"><button type="button" class="pin draft-pin" data-act="resume-draft" aria-label="Resume draft" hidden></button><div class="saved-pins"></div></div><div class="hl" hidden><span class="hl-label"></span></div><div class="peek" hidden><div class="pm"></div><div class="pt"></div></div>
     <section class="inbox" aria-labelledby="niro-inbox" hidden>
-      <header><div class="inbox-title"><h2 id="niro-inbox">Annotations</h2><span class="page-count"></span></div><button type="button" class="icon-btn" data-act="close" aria-label="Close inbox" title="Close">${icon('x')}</button></header>
-      <div class="inbox-tabs" role="group" aria-label="Annotation views">
-        <button type="button" data-act="tab-page" aria-pressed="true">This page</button>
-        <button type="button" data-act="tab-pending" aria-pressed="false">All pending</button>
-      </div>
+      <header>
+        <h2 id="niro-inbox">Annotations</h2>
+        <div class="inbox-tabs" role="group" aria-label="Annotation views">
+          <button type="button" data-act="tab-page" aria-pressed="true">This page</button>
+          <button type="button" data-act="tab-pending" aria-pressed="false">All pages</button>
+          <span class="page-count"></span>
+        </div>
+        <button type="button" class="icon-btn" data-act="close" aria-label="Close inbox" title="Close">${icon('x')}</button>
+      </header>
       <div class="page-context"><span class="site"></span></div>
       <div class="notes" aria-label="Page notes"></div>
       <section class="clear-confirm" aria-label="Confirm clearing annotations" hidden>
         <p></p><div class="actions"><button type="button" data-act="clear-cancel">Cancel</button><button type="button" data-act="clear-confirm">Clear annotations</button></div>
       </section>
-      <div class="footer"><button data-act="export">Export</button><button data-act="undo">Undo</button><button data-act="clear">Clear all</button></div>
+      <div class="footer">
+        <button type="button" class="icon-btn" data-act="export" aria-label="Export notes as Markdown" title="Export Markdown">${icon('exportMd')}</button>
+        <button type="button" class="icon-btn" data-act="undo" aria-label="Undo the last applied batch" title="Undo last batch">${icon('undo')}</button>
+        <button type="button" class="icon-btn" data-act="clear" aria-label="Clear all annotations on this page" title="Clear all">${icon('trash')}</button>
+        <span class="spacer"></span>
+        <button type="button" class="primary send" data-act="send" disabled>${icon('handoff')}<span class="send-label">Send all open</span><span class="send-count count"></span></button>
+      </div>
       <div class="notes pending-notes" aria-label="Pending annotations" hidden></div>
       <div class="footer pending-actions" hidden>
         <p class="pending-status" role="status"></p>
         <button type="button" data-act="approve-pending" disabled>Approve all</button>
         <button type="button" class="primary" data-act="send-approved" disabled>Send approved</button>
       </div>
-      <div class="status" id="niro-status" role="status"></div>
     </section>
     <section class="thread" id="niro-thread" aria-labelledby="niro-thread-title" hidden>
       <header><h2 id="niro-thread-title"></h2><button type="button" class="icon-btn" data-act="close-thread" aria-label="Close thread" title="Close">${icon('x')}</button></header>
@@ -279,15 +317,13 @@
     </section>
     <div class="tip" role="status"></div>
     <div class="toast" role="status"></div>
-    <button type="button" class="launcher" data-act="expand" aria-label="Expand Niro" aria-controls="niro-toolbar" aria-expanded="false" hidden>
-      <span class="brand" aria-hidden="true">${icon('mark')}</span>
-    </button>
+    <button type="button" class="launcher" data-act="expand" aria-label="Expand Niro" aria-controls="niro-toolbar" aria-expanded="false" title="Expand Niro" hidden>${icon('mark')}<span class="count launcher-count" aria-hidden="true"></span></button>
     <nav class="toolbar" id="niro-toolbar" aria-label="Niro annotation tools">
-      <span class="brand" aria-hidden="true">${icon('mark')}</span>
+      <button type="button" class="grip" data-act="collapse" aria-label="Collapse Niro" title="Collapse Niro">${icon('mark')}</button>
       <button type="button" class="tool" data-act="comment" aria-pressed="false" aria-label="Comment" title="Comment">${icon('comment')}</button>
       <div class="pen-group">
-        <button type="button" class="tool" data-act="pen" aria-pressed="false" aria-label="Draw in white" title="Draw in white">${icon('pen')}<span class="swatch" aria-hidden="true"></span></button>
-        <button type="button" class="tool" data-act="palette" aria-expanded="false" aria-controls="niro-palette" aria-label="Drawing tools and colors" title="Drawing tools and colors"><span class="chevron" aria-hidden="true"></span></button>
+        <button type="button" class="tool" data-act="pen" aria-pressed="false" aria-label="Draw in white" title="Draw">${icon('pen')}</button>
+        <button type="button" class="sw" data-act="palette" aria-expanded="false" aria-controls="niro-palette" aria-label="Pen color and shape" title="Pen color and shape"><span class="swatch" aria-hidden="true"></span></button>
         <div class="palette" id="niro-palette" aria-label="Drawing options" hidden>
           <div class="palette-row palette-shapes" role="group" aria-label="Drawing tools">
             <button type="button" class="tool" data-shape="pen">Pen</button>
@@ -297,12 +333,19 @@
           <div class="palette-row palette-colors" role="group" aria-label="Drawing colors"></div>
         </div>
       </div>
-      <button type="button" class="tool" data-act="inbox" aria-label="Inbox" title="Inbox" aria-pressed="false">${icon('inbox')}<span class="count" aria-hidden="true"></span></button>
       <span class="separator" aria-hidden="true"></span>
-      <button type="button" class="tool primary send" data-act="send" aria-label="Send" disabled><span class="send-label" aria-hidden="true">Send</span><span class="send-count count" aria-hidden="true"></span>${icon('send')}</button>
+      <button type="button" class="tool" data-act="inbox" aria-label="Inbox" title="Inbox" aria-pressed="false">${icon('inbox')}<span class="count" aria-hidden="true"></span></button>
       <button type="button" class="tool" data-act="menu" aria-label="More options" title="More options" aria-expanded="false">${icon('more')}</button>
-      <button type="button" class="tool" data-act="collapse" aria-label="Collapse Niro" title="Collapse Niro">${icon('minus')}</button>
-      <div class="menu" hidden><button data-act="background" aria-pressed="false">Select background</button><button data-act="export-menu">Export notes as Markdown</button></div>
+      <div class="menu" hidden>
+        <button type="button" data-act="background" aria-pressed="false">${icon('background')}<span>Comment on a background</span></button>
+        <button type="button" data-act="send-menu">${icon('handoff')}<span>Send all open</span><span class="muted send-menu-count"></span></button>
+        <button type="button" data-act="export-menu">${icon('exportMd')}<span>Export notes as Markdown</span></button>
+        <div class="mdiv"></div>
+        <div class="status-block">
+          <div class="srow"><span class="d bridge-dot"></span><span class="l">Bridge</span><span class="v bridge-state">Connecting…</span></div>
+          <div class="srow"><span class="d agent-dot"></span><span class="l">Agent</span><span class="status" id="niro-status" role="status"></span></div>
+        </div>
+      </div>
     </nav>
   `;
   if (extension && 'adoptedStyleSheets' in shadow) {
@@ -319,13 +362,13 @@
   const thread = $('.thread'), editor = $('.editor'), textarea = $('textarea');
   const threadDetails = $('.thread-details');
   const menu = $('.menu'), toast = $('.toast'), pins = $('.pins'), palette = $('.palette');
-  const inks = { red: '#ff5c68', blue: '#5596ff', yellow: '#ffd44d', white: '#fff' };
+  const inks = { red: '#ff453a', yellow: '#ffb224', blue: '#3e8bff', white: '#ffffff' };
   const savedPins = $('.saved-pins'), draftPin = $('.draft-pin');
   const view = { notes: [], undo: false, running: false, canRun: false };
   let mode = '', page = '', selected = '', draft, points = [], hover, socket, refreshId = 0, toastTimer, drawnFrame;
   let status = 'Connecting…';
   let submitting = false;
-  let collapsed = false, draftPaused = false, drawingTool = 'pen', penColor = 'white', renderedThread;
+  let collapsed = false, draftPaused = false, drawingTool = 'pen', penColor = 'red', renderedThread;
 
   const currentPage = () => (config?.target || location.origin) + location.pathname;
   const viewName = () => new URL(currentPage()).host + location.pathname;
@@ -520,29 +563,33 @@
   function renderControls() {
     for (const item of ['comment', 'pen', 'background']) btn(item).setAttribute('aria-pressed', String(mode === item));
     btn('inbox').setAttribute('aria-pressed', String(!inbox.hidden));
-    btn('pen').querySelector('.swatch').style.setProperty('--ink', inks[penColor]);
+    btn('palette').querySelector('.swatch').style.setProperty('--ink', inks[penColor]);
     btn('pen').title = drawingTool === 'pen' ? 'Draw in ' + penColor : 'Draw ' + drawingTool + ' in ' + penColor;
     btn('pen').setAttribute('aria-label', btn('pen').title);
     for (const swatch of palette.querySelectorAll('[data-color]')) swatch.setAttribute('aria-pressed', String(swatch.dataset.color === penColor));
     for (const tool of palette.querySelectorAll('[data-shape]')) tool.setAttribute('aria-pressed', String(tool.dataset.shape === drawingTool));
     const total = view.notes.length;
     $('.tool[data-act="inbox"] .count').textContent = total || '';
-    $('.page-count').textContent = total + (total === 1 ? ' note' : ' notes');
-    $('.site').textContent = viewName();
+    const open = view.notes.filter(note => note.reviewState === 'open' && !['applied', 'skipped'].includes(note.status)).length;
+    $('.page-count').textContent = open ? open + ' open' : '';
     $('.status').textContent = status;
-    const drawingHint = { pen: 'Draw on the page', circle: 'Drag from corner to corner to draw a circle', arrow: 'Drag toward the target to draw an arrow' };
-    $('.tip').textContent = mode === 'comment' ? 'Click an element to add a comment'
-      : mode === 'background' ? 'Click the page or section background'
-      : mode === 'pen' ? drawingHint[drawingTool] : '';
+    const drawingHint = { pen: 'draw on the page', circle: 'drag corner to corner', arrow: 'drag toward the target' };
+    const hint = mode === 'comment' ? ['Comment', 'click an element'] : mode === 'background' ? ['Background', 'click a section'] : mode === 'pen' ? [drawingTool === 'pen' ? 'Pen' : drawingTool[0].toUpperCase() + drawingTool.slice(1), drawingHint[drawingTool]] : null;
+    $('.tip').replaceChildren(...(hint ? [create('b', '', hint[0]), document.createTextNode(' · ' + hint[1] + ' · Esc to stop')] : []));
     const count = view.notes.filter(note => note.sendable).length;
     const send = btn('send');
     const label = view.running ? 'Agent working' : count ? 'Send ' + count + (count === 1 ? ' note' : ' notes') : 'Send';
+    $('.launcher-count').textContent = count || '';
+    $('.send-menu-count').textContent = count || '';
+    btn('send-menu').disabled = !view.canRun || !count || view.running || submitting;
+    $('.bridge-state').textContent = status === 'Bridge disconnected' ? 'Offline · retrying' : 'Connected';
+    $('.bridge-dot').className = 'd bridge-dot ' + (status === 'Bridge disconnected' ? 'err' : 'ok');
+    $('.agent-dot').className = 'd agent-dot ' + (view.canRun ? 'ok' : 'warn');
     send.disabled = !view.canRun || !count || view.running || submitting;
     send.title = !view.canRun ? status : !count && !view.running ? 'Save a note to send' : label;
     send.setAttribute('aria-label', label);
-    $('.send-label').textContent = view.running ? 'Sending' : 'Send';
-    $('.send-count').textContent = !view.running && count ? count : '';
-    if (view.canRun && !view.running && !count && !submitting) $('.status').textContent = status + ' · Save a note to send';
+    $('.send-label').textContent = view.running ? 'Agent working' : 'Send all open';
+    $('.send-count').textContent = !view.running && count ? '(' + count + ')' : '';
     const pageProcessing = view.notes.some(note => ['queued', 'running'].includes(note.status));
     btn('clear').disabled = btn('clear-confirm').disabled = !total || pageProcessing || submitting;
     $('.clear-confirm p').textContent = 'Clear ' + total + (total === 1 ? ' annotation' : ' annotations') + ' on this page?';
@@ -629,8 +676,45 @@
     const title = editing?.reply ? 'Reply to note ' + note?.number
       : editing ? (editing.kind === 'comment' ? 'New comment' : editing.kind === 'background' ? 'Background comment' : 'New ' + editing.kind)
       : note ? 'Note ' + note.number : '';
-    $('#niro-thread-title').textContent = title;
+    const heading = $('#niro-thread-title');
+    if (note && !editing) {
+      heading.replaceChildren(create('b', '', note.targets[0]?.selector || (note.surface ? 'blank · ' + note.surface.selector : note.kind === 'drawing' ? 'drawing' : 'blank')), create('small', '', 'Note ' + note.number + ' · ' + ago(note.thread[0].createdAt)));
+    } else {
+      heading.textContent = title;
+    }
     scheduleDraw();
+  }
+
+  function ago(iso) {
+    const seconds = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+    if (!Number.isFinite(seconds) || seconds < 45) return 'just now';
+    if (seconds < 3600) return Math.round(seconds / 60) + 'm ago';
+    if (seconds < 86400) return Math.round(seconds / 3600) + 'h ago';
+    return Math.round(seconds / 86400) + 'd ago';
+  }
+
+  const peek = $('.peek');
+  let peekTimer;
+  function showPeek(note, pin) {
+    clearTimeout(peekTimer);
+    if (selected === note.id) return;
+    peekTimer = setTimeout(() => {
+      const state = pin.dataset.state;
+      const chip = create('span', 'chip');
+      chip.dataset.state = state;
+      chip.append(create('i', ''), document.createTextNode(state === 'draft' ? 'Open' : state));
+      peek.firstElementChild.replaceChildren(chip, create('span', '', note.targets[0]?.selector || (note.surface ? 'blank · ' + note.surface.selector : 'blank')));
+      peek.lastElementChild.textContent = note.thread[0].text;
+      peek.hidden = false;
+      const box = pin.getBoundingClientRect(), host = ui.getBoundingClientRect();
+      const right = box.right + 10 + 240 < host.right;
+      peek.style.left = (right ? box.right + 10 : box.left - 250) - host.left + 'px';
+      peek.style.top = Math.max(8, box.top - host.top) + 'px';
+    }, 260);
+  }
+  function hidePeek() {
+    clearTimeout(peekTimer);
+    peek.hidden = true;
   }
 
   function renderNotes() {
@@ -643,14 +727,29 @@
       empty.append(create('strong', '', 'No annotations yet'), create('span', '', 'Use Comment to pin a note or Pen to mark an area.'));
       notes.append(empty);
     }
-    for (const note of view.notes) {
+    const order = ['draft', 'queued', 'running', 'failed', 'skipped', 'applied', 'addressed', 'resolved'];
+    const names = { draft: 'Open', queued: 'Queued', running: 'Working', failed: 'Failed', skipped: 'Skipped', applied: 'Applied', addressed: 'Addressed', resolved: 'Resolved' };
+    const stateOf = note => note.reviewState !== 'open' ? note.reviewState : note.working ? 'running' : order.includes(note.status) ? note.status : 'draft';
+    const sorted = [...view.notes].sort((a, b) => order.indexOf(stateOf(a)) - order.indexOf(stateOf(b)) || a.number - b.number);
+    let group = '';
+    for (const note of sorted) {
+      const state = stateOf(note);
+      if (state !== group) {
+        group = state;
+        const header = create('div', 'group');
+        const chip = create('span', 'chip');
+        chip.dataset.state = state;
+        chip.append(create('i', ''), document.createTextNode(names[state]));
+        header.append(chip, create('span', '', String(sorted.filter(item => stateOf(item) === state).length)));
+        notes.append(header);
+      }
       const addressed = note.reviewState !== 'open';
       const marker = addressed ? '✓' : String(note.number);
       const label = addressed ? note.reviewState : note.working ? 'agent working' : note.status === 'running' ? 'waiting for batch' : note.status;
       const title = note.thread[0].text;
       const card = create('article', 'note' + (selected === note.id ? ' selected' : ''));
       card.dataset.id = note.id;
-      card.dataset.state = addressed ? note.reviewState : note.working ? 'running' : note.status;
+      card.dataset.state = state;
       const open = create('button', 'noteToggle');
       open.type = 'button';
       open.setAttribute('aria-expanded', String(selected === note.id));
@@ -660,18 +759,23 @@
       if (note.working) badge.append(create('span', 'spinner'));
       if (addressed) badge.title = 'Note ' + note.number;
       row.append(badge, create('strong', '', title.length > 110 ? title.slice(0, 107) + '…' : title));
-      open.append(row, create('span', 'metadata', label + ' · ' + note.kind + ' · ' + (note.targets[0]?.selector || (note.surface ? 'blank · ' + note.surface.selector : 'blank'))));
+      const meta = create('span', 'metadata');
+      const when = create('time', '', ago(note.thread.at(-1).createdAt));
+      meta.append(create('span', 'sel', note.targets[0]?.selector || (note.surface ? 'blank · ' + note.surface.selector : note.kind === 'drawing' ? 'drawing' : 'blank')), when);
+      open.append(row, meta);
       open.onclick = () => selectNote(note.id, true);
       card.append(open);
       notes.append(card);
       if (note.reviewState === 'resolved') continue;
       const pin = create('button', addressed ? 'pin addressed' : 'pin', note.working ? '' : marker);
+      pin.dataset.state = state;
+      pin.onpointerenter = () => showPeek(note, pin);
+      pin.onpointerleave = () => hidePeek();
       if (note.working) {
         pin.append(create('span', 'spinner'));
         pin.setAttribute('aria-busy', 'true');
       }
       pin.dataset.id = note.id;
-      pin.title = title;
       pin.setAttribute('aria-label', 'Note ' + note.number + ', ' + label + ': ' + title);
       pin.setAttribute('aria-current', String(selected === note.id));
       pin.setAttribute('aria-expanded', String(selected === note.id));
@@ -777,17 +881,27 @@
     if (!drawnFrame) drawnFrame = requestAnimationFrame(draw);
   }
 
+  // Ink on a 2px halo, as in the local Niro: readable on light and dark pages alike.
   function line(stroke, color) {
     if (!stroke.length) return;
     ctx.beginPath();
     ctx.moveTo(stroke[0].x, stroke[0].y);
-    for (const point of stroke.slice(1)) ctx.lineTo(point.x, point.y);
+    if (stroke.length < 3) {
+      const last = stroke.at(-1);
+      ctx.lineTo(last.x + 0.01, last.y);
+    } else {
+      for (let index = 1; index < stroke.length - 1; index++) {
+        const point = stroke[index], next = stroke[index + 1];
+        ctx.quadraticCurveTo(point.x, point.y, (point.x + next.x) / 2, (point.y + next.y) / 2);
+      }
+      ctx.lineTo(stroke.at(-1).x, stroke.at(-1).y);
+    }
     ctx.lineCap = ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = color === 'white' ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,.9)';
+    ctx.lineWidth = 7;
     ctx.stroke();
-    ctx.strokeStyle = inks[color] ?? inks.white;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = inks[color] ?? inks.red;
+    ctx.lineWidth = 3;
     ctx.stroke();
   }
 
@@ -869,13 +983,21 @@
     if (draft?.stroke) line(draft.stroke.map(position), draft.color);
     placeThread(toLocal, width, height);
     line(shapeStroke(drawingTool, points), penColor);
+    const outline = $('.hl');
     if (hover && (mode === 'comment' || mode === 'background') && hover.isConnected) {
       const rect = hover.getBoundingClientRect();
-      ctx.fillStyle = '#dfdfdf25';
-      ctx.strokeStyle = '#eee';
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
-      ctx.strokeRect(rect.x, rect.y, rect.width, rect.height);
+      const start = toLocal({ x: rect.left - 2, y: rect.top - 2 }), end = toLocal({ x: rect.right + 2, y: rect.bottom + 2 });
+      outline.style.transform = 'translate(' + Math.round(start.x) + 'px,' + Math.round(start.y) + 'px)';
+      outline.style.width = Math.round(end.x - start.x) + 'px';
+      outline.style.height = Math.round(end.y - start.y) + 'px';
+      const label = $('.hl-label');
+      const tag = hover.tagName.toLowerCase();
+      const cls = [...hover.classList].find(name => name.length < 28 && !/^(css|sc|jsx|emotion|svelte)-|[0-9a-f]{6,}/i.test(name));
+      label.replaceChildren(document.createTextNode(tag + (hover.id && hover.id.length < 28 ? '#' + hover.id : cls ? '.' + cls : '') + ' '), create('small', '', Math.round(rect.width) + '×' + Math.round(rect.height)));
+      label.classList.toggle('below', rect.top < 30);
+      outline.hidden = false;
+    } else {
+      outline.hidden = true;
     }
   }
 
@@ -1128,6 +1250,9 @@
       $('input[type=file]').click();
     } else if (name === 'capture') {
       capture().catch(error => notify(error.message || 'Screenshot was cancelled.'));
+    } else if (name === 'send-menu') {
+      showMenu(false);
+      void operate('send');
     } else if (name === 'export-menu') {
       showMenu(false);
       btn('menu').focus();
@@ -1143,6 +1268,20 @@
     showMenu(false);
   }
 
+  document.addEventListener('keydown', event => {
+    if (!event.isTrusted || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || collapsed) return;
+    const target = event.composedPath()[0];
+    if (target?.isContentEditable || /^(input|textarea|select)$/i.test(target?.tagName || '')) return;
+    const key = event.key.toLowerCase();
+    if (key === 'escape' && (mode || !inbox.hidden || !menu.hidden)) {
+      if (mode) modeTo(''); else { showInbox(false); showMenu(false); }
+    } else if (key === 'c' || key === 'p') {
+      startTool(key === 'c' ? 'comment' : 'pen');
+    } else if (key === 'i') {
+      act('inbox');
+    } else return;
+    event.preventDefault();
+  }, true);
   document.addEventListener('pointerdown', event => {
     if (event.isTrusted && !event.composedPath().includes(host)) dismissOutside();
   }, true);
