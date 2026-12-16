@@ -261,7 +261,98 @@
       .toast { left: 16px; right: 16px; top: 16px; bottom: auto; }
     }
     @media (forced-colors: active) { .inbox, .thread, .toolbar, .menu { border: 1px solid CanvasText; } }
-  `;
+  
+    /* ---------- Composer: breadcrumb, quick intents, keyboard footer ---------- */
+    .editor .metadata { display: flex; align-items: center; gap: 0; padding: 8px 11px; border-bottom: 1px solid var(--rule); font: 11.5px/1.3 var(--mono); color: var(--faint); white-space: nowrap; overflow: hidden; }
+    .editor .metadata::before { content: none; }
+    .crumb { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+    .crumb + .crumb::before { content: "›"; margin: 0 5px; color: var(--edge-strong); font-family: var(--font); }
+    .crumb:last-child { color: var(--fg); flex: 0 0 auto; max-width: 70%; }
+    .crumb.kind { flex: none; font: 700 10.5px/1 var(--font); color: var(--on-accent); background: var(--accent); padding: 3px 5px; margin-right: 8px; letter-spacing: .02em; text-transform: uppercase; }
+    .crumb.kind + .crumb::before { content: none; }
+    .intents { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 11px 8px; }
+    .intents button { height: 22px; padding: 0 7px; border: 1px solid var(--edge); color: var(--sub); font-size: 11.5px; font-weight: 500; border-radius: var(--r); transition: border-color .1s, color .1s; }
+    .intents button:hover { border-color: var(--edge-strong); color: var(--fg); background: var(--hover); }
+    .intents:empty { display: none; }
+    .editor .hint { gap: 4px; }
+    .editor .hint .sep { color: var(--edge-strong); margin: 0 2px; }
+
+    /* ---------- Inbox: summary, progress, filters, railed rows ---------- */
+    .inbox-summary { padding: 10px 12px 0; display: grid; gap: 7px; }
+    .inbox-summary .line { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--faint); min-width: 0; }
+    .inbox-summary .path { font: 11.5px/1.3 var(--mono); color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+    .inbox-summary .tally b { color: var(--fg); font-weight: 700; }
+    .progress { height: 2px; background: var(--active); position: relative; overflow: hidden; }
+    .progress i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--ok); transition: width .3s cubic-bezier(.25,.6,.3,1); }
+    .filters { display: flex; gap: 2px; padding: 8px 8px 4px; }
+    .filters button { height: 24px; padding: 0 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--faint); border-radius: var(--r); }
+    .filters button:hover { color: var(--fg); background: var(--hover); }
+    .filters button[aria-pressed="true"] { color: var(--fg); background: var(--active); }
+    .filters button span { font: 600 10.5px var(--font); color: var(--faint); }
+    .group { display: none; }
+    .note { position: relative; }
+    .note::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; background: var(--accent); }
+    .note[data-state="queued"]::before { background: transparent; border-left: 2px dashed var(--accent); }
+    .note[data-state="running"]::before { animation: niro-blink 1s steps(2, jump-none) infinite; }
+    .note[data-state="applied"]::before, .note[data-state="addressed"]::before { background: var(--ok); }
+    .note[data-state="skipped"]::before { background: var(--warn); }
+    .note[data-state="failed"]::before { background: var(--err); }
+    .note[data-state="resolved"]::before { background: var(--edge-strong); }
+    .noteToggle { padding: 9px 12px 9px 14px; }
+    .noteTitle strong { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .noteToggle .reply { margin: 3px 0 0 30px; font-size: 12px; color: var(--sub); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .noteToggle .reply::before { content: "↳ "; color: var(--faint); }
+    .noteToggle .metadata .cost { flex: none; color: var(--faint); }
+    .empty .keys { display: flex; gap: 14px; margin-top: 10px; color: var(--faint); font-size: 12px; }
+    .empty .keys span { display: inline-flex; gap: 6px; align-items: center; }
+    .inbox > .footer:not(.pending-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 8px; }
+    .inbox > .footer .send { order: -1; flex: 1 0 100%; height: 34px; justify-content: center; margin-bottom: 6px; font-size: 13px; }
+    .inbox > .footer .agent-chip { margin-left: auto; }
+    .agent-chip { height: 28px; padding: 0 8px; display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: var(--sub); border-radius: var(--r); }
+    .agent-chip:hover { background: var(--hover); color: var(--fg); }
+    .agent-chip i { width: 6px; height: 6px; background: var(--warn); flex: none; }
+    .agent-chip.ok i { background: var(--ok); }
+
+    /* ---------- Agent panel ---------- */
+    .agent-panel { position: absolute; z-index: 6; right: 16px; bottom: 72px; width: min(380px, calc(100vw - 32px)); max-height: min(78vh, 640px); display: flex; flex-direction: column; pointer-events: auto; background: var(--bg); border: 1px solid var(--edge); border-radius: var(--r); overflow: hidden; animation: niro-in .12s cubic-bezier(.25,.6,.3,1); }
+    .agent-panel header { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--edge); }
+    .agent-panel h2 { flex: 1; margin: 0; font-size: 13.5px; font-weight: 700; }
+    .agent-body { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
+    .agent-lede { margin: 0; padding: 10px 12px 4px; color: var(--sub); font-size: 12px; }
+    .agent-group { padding: 10px 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+    .choice { width: 100%; display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: start; padding: 8px 12px; text-align: left; transition: background .1s; border-radius: 0; }
+    .choice:hover { background: var(--hover); }
+    .choice .dot { width: 13px; height: 13px; margin-top: 2px; border: 1.5px solid var(--edge-strong); border-radius: 50%; position: relative; }
+    .choice[aria-checked="true"] .dot { border-color: var(--accent); }
+    .choice[aria-checked="true"] .dot::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--accent); }
+    .choice b { display: block; font-weight: 600; color: var(--fg); }
+    .choice small { display: block; margin-top: 1px; font-size: 12px; color: var(--faint); line-height: 1.4; }
+    .choice .tag { font-size: 11px; color: var(--faint); white-space: nowrap; margin-top: 2px; }
+    .choice .tag.ok { color: var(--ok); } .choice .tag.warn { color: var(--warn); }
+    .choice[aria-checked="true"] { background: var(--raised); }
+    .agent-fields { display: grid; gap: 10px; padding: 12px; border-top: 1px solid var(--rule); background: var(--raised); }
+    .agent-fields:empty { display: none; }
+    .field-row { display: grid; gap: 5px; }
+    .field-row > span { font-size: 11.5px; color: var(--faint); }
+    .field-row input { height: 30px; width: 100%; padding: 0 9px; background: #0b0b0b; border: 1px solid var(--edge-strong); border-radius: var(--r); color: var(--fg); font: 12px var(--mono); }
+    .field-row input:focus-visible { outline: none; border-color: var(--accent); }
+    .segmented { display: flex; border: 1px solid var(--edge-strong); border-radius: var(--r); width: fit-content; }
+    .segmented button { height: 26px; padding: 0 10px; font-size: 12px; font-weight: 600; color: var(--sub); border-radius: 0; }
+    .segmented button + button { border-left: 1px solid var(--edge-strong); }
+    .segmented button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+    .agent-fields pre { margin: 0; padding: 8px 10px; background: #0b0b0b; border: 1px solid var(--edge); font: 11px/1.5 var(--mono); color: var(--sub); white-space: pre; overflow: auto; }
+    .agent-fields p { margin: 0; font-size: 12px; color: var(--sub); line-height: 1.5; }
+    .agent-fields code { font: 11.5px var(--mono); color: var(--fg); }
+    .agent-warn { margin: 8px 12px 0; padding: 8px 10px; border: 1px solid rgba(245,184,65,.35); color: var(--warn); font-size: 12px; line-height: 1.45; }
+    .agent-warn code { font: 11.5px var(--mono); color: var(--fg); }
+    .agent-foot { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-top: 1px solid var(--edge); }
+    .agent-foot .msg { flex: 1; min-width: 0; font-size: 12px; color: var(--faint); }
+    .agent-foot .msg.err { color: var(--err); } .agent-foot .msg.ok { color: var(--ok); }
+    .agent-foot button { height: 28px; padding: 0 9px; font-weight: 600; color: var(--sub); }
+    .agent-foot button:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+    .agent-foot .primary { color: var(--on-accent); padding: 0 12px; }
+    .menu [data-act="agent"] .muted { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+`;
   const ui = document.createElement('div');
   ui.className = 'ui';
   ui.innerHTML = `
@@ -277,6 +368,15 @@
         <button type="button" class="icon-btn" data-act="close" aria-label="Close inbox" title="Close">${icon('x')}</button>
       </header>
       <div class="page-context"><span class="site"></span></div>
+      <div class="inbox-summary">
+        <div class="line"><span class="path"></span><span class="tally"></span></div>
+        <div class="progress" aria-hidden="true"><i></i></div>
+      </div>
+      <div class="filters" role="group" aria-label="Filter notes">
+        <button type="button" data-filter="open" aria-pressed="true">Open <span></span></button>
+        <button type="button" data-filter="done" aria-pressed="false">Done <span></span></button>
+        <button type="button" data-filter="all" aria-pressed="false">All <span></span></button>
+      </div>
       <div class="notes" aria-label="Page notes"></div>
       <section class="clear-confirm" aria-label="Confirm clearing annotations" hidden>
         <p></p><div class="actions"><button type="button" data-act="clear-cancel">Cancel</button><button type="button" data-act="clear-confirm">Clear annotations</button></div>
@@ -285,8 +385,8 @@
         <button type="button" class="icon-btn" data-act="export" aria-label="Export notes as Markdown" title="Export Markdown">${icon('exportMd')}</button>
         <button type="button" class="icon-btn" data-act="undo" aria-label="Undo the last applied batch" title="Undo last batch">${icon('undo')}</button>
         <button type="button" class="icon-btn" data-act="clear" aria-label="Clear all annotations on this page" title="Clear all">${icon('trash')}</button>
-        <span class="spacer"></span>
         <button type="button" class="primary send" data-act="send" disabled>${icon('handoff')}<span class="send-label">Send all open</span><span class="send-count count"></span></button>
+        <button type="button" class="agent-chip" data-act="agent" title="Choose the agent that applies your notes"><i></i><span class="agent-name">Agent</span></button>
       </div>
       <div class="notes pending-notes" aria-label="Pending annotations" hidden></div>
       <div class="footer pending-actions" hidden>
@@ -302,18 +402,24 @@
         <form class="editor" hidden>
           <p class="metadata"></p>
           <textarea name="note" aria-label="Note" maxlength="3000" placeholder="What should change?" required></textarea>
+          <div class="intents" aria-label="Quick starts"></div>
           <div class="attachment" hidden></div>
           <div class="actions">
             <button type="button" class="icon-btn" data-act="capture" aria-label="Attach a screenshot" title="Screenshot">${icon('camera')}</button>
             <button type="button" class="icon-btn" data-act="attach" aria-label="Attach an image" title="Attach image">${icon('image')}</button>
             <input type="file" accept="image/png,image/jpeg" hidden>
-            <span class="hint"><span class="kbd">↵</span>post</span>
+            <span class="hint"><span class="kbd">↵</span>post<span class="sep">·</span><span class="kbd">⇧↵</span>newline<span class="sep">·</span><span class="kbd">esc</span></span>
             <span class="spacer"></span>
             <button type="button" data-act="cancel">Cancel</button>
             <button class="primary" type="submit">Post</button>
           </div>
         </form>
       </div>
+    </section>
+    <section class="agent-panel" aria-labelledby="niro-agent-title" hidden>
+      <header><h2 id="niro-agent-title">Agent</h2><button type="button" class="icon-btn" data-act="agent-close" aria-label="Close agent settings" title="Close">${icon('x')}</button></header>
+      <div class="agent-body"></div>
+      <div class="agent-foot"><span class="msg" role="status"></span><button type="button" data-act="agent-close">Cancel</button><button type="button" class="primary" data-act="agent-save">Use this agent</button></div>
     </section>
     <div class="tip" role="status"></div>
     <div class="toast" role="status"></div>
@@ -340,6 +446,7 @@
         <button type="button" data-act="background" aria-pressed="false">${icon('background')}<span>Comment on a background</span></button>
         <button type="button" data-act="send-menu">${icon('handoff')}<span>Send all open</span><span class="muted send-menu-count"></span></button>
         <button type="button" data-act="export-menu">${icon('exportMd')}<span>Export notes as Markdown</span></button>
+        <button type="button" data-act="agent">${icon('handoff')}<span>Agent…</span><span class="muted menu-agent"></span></button>
         <div class="mdiv"></div>
         <div class="status-block">
           <div class="srow"><span class="d bridge-dot"></span><span class="l">Bridge</span><span class="v bridge-state">Connecting…</span></div>
@@ -367,6 +474,8 @@
   const view = { notes: [], undo: false, running: false, canRun: false };
   let mode = '', page = '', selected = '', draft, points = [], hover, socket, refreshId = 0, toastTimer, drawnFrame;
   let status = 'Connecting…';
+  let inboxFilter = 'open';
+  let agentInfo = null, agentDraft = null;
   let submitting = false;
   let collapsed = false, draftPaused = false, drawingTool = 'pen', penColor = 'red', renderedThread;
 
@@ -585,6 +694,10 @@
     $('.bridge-state').textContent = status === 'Bridge disconnected' ? 'Offline · retrying' : 'Connected';
     $('.bridge-dot').className = 'd bridge-dot ' + (status === 'Bridge disconnected' ? 'err' : 'ok');
     $('.agent-dot').className = 'd agent-dot ' + (view.canRun ? 'ok' : 'warn');
+    const agentLabel = agentNames[view.agent] || 'Export only';
+    $('.agent-name').textContent = view.canRun ? agentLabel : 'Choose an agent';
+    $('.agent-chip').classList.toggle('ok', Boolean(view.canRun));
+    $('.menu-agent').textContent = agentLabel;
     send.disabled = !view.canRun || !count || view.running || submitting;
     send.title = !view.canRun ? status : !count && !view.running ? 'Save a note to send' : label;
     send.setAttribute('aria-label', label);
@@ -722,9 +835,25 @@
     const focusedId = active?.closest('.note, .saved-pins .pin')?.dataset.id;
     notes.replaceChildren();
     savedPins.replaceChildren();
-    if (!view.notes.length) {
+    const isDone = note => note.reviewState !== 'open' || ['applied', 'skipped'].includes(note.status);
+    const counts = { open: view.notes.filter(note => !isDone(note)).length, done: view.notes.filter(isDone).length, all: view.notes.length };
+    for (const button of inbox.querySelectorAll('[data-filter]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.filter === inboxFilter));
+      button.lastElementChild.textContent = counts[button.dataset.filter] || '';
+    }
+    $('.inbox-summary .path').textContent = location.pathname + location.hash;
+    $('.inbox-summary .tally').replaceChildren(create('b', '', String(counts.done)), document.createTextNode(' of ' + counts.all + ' done'));
+    $('.progress i').style.width = counts.all ? Math.round(100 * counts.done / counts.all) + '%' : '0';
+    const shown = view.notes.filter(note => inboxFilter === 'all' || (inboxFilter === 'done') === isDone(note));
+    if (!shown.length) {
       const empty = create('div', 'empty');
-      empty.append(create('strong', '', 'No annotations yet'), create('span', '', 'Use Comment to pin a note or Pen to mark an area.'));
+      if (view.notes.length) {
+        empty.append(create('strong', '', inboxFilter === 'open' ? 'Nothing open' : 'Nothing done yet'), create('span', '', inboxFilter === 'open' ? 'Every note on this page is handled.' : 'Notes move here once the agent applies them or you mark them addressed.'));
+      } else {
+        const keys = create('div', 'keys');
+        keys.append(...[['C', 'comment'], ['P', 'draw'], ['I', 'inbox']].map(([key, word]) => { const item = create('span', ''); item.append(create('span', 'kbd', key), document.createTextNode(word)); return item; }));
+        empty.append(create('strong', '', 'No notes on this page'), create('span', '', 'Point at anything and say what should change. Notes stay here until you send them.'), keys);
+      }
       notes.append(empty);
     }
     const order = ['draft', 'queued', 'running', 'failed', 'skipped', 'applied', 'addressed', 'resolved'];
@@ -762,10 +891,13 @@
       const meta = create('span', 'metadata');
       const when = create('time', '', ago(note.thread.at(-1).createdAt));
       meta.append(create('span', 'sel', note.targets[0]?.selector || (note.surface ? 'blank · ' + note.surface.selector : note.kind === 'drawing' ? 'drawing' : 'blank')), when);
+      if (note.usage?.costUsd) meta.append(create('span', 'cost', '$' + note.usage.costUsd.toFixed(note.usage.costUsd < 0.01 ? 4 : 2)));
       open.append(row, meta);
+      const lastReply = note.thread.length > 1 ? note.thread.at(-1).text : note.summary;
+      if (lastReply) open.append(create('span', 'reply', lastReply));
       open.onclick = () => selectNote(note.id, true);
       card.append(open);
-      notes.append(card);
+      if (shown.includes(note)) notes.append(card);
       if (note.reviewState === 'resolved') continue;
       const pin = create('button', addressed ? 'pin addressed' : 'pin', note.working ? '' : marker);
       pin.dataset.state = state;
@@ -855,8 +987,24 @@
     const selectors = next.targets.map(target => target.selector).join(', ');
     const label = next.kind === 'background' ? 'background · ' + selectors
       : selectors || (next.surface ? 'blank · ' + next.surface.selector : 'blank area');
-    target.replaceChildren(create('b', '', label));
+    const kind = next.kind === 'comment' ? (next.targets.length ? next.targets[0].tag || 'element' : 'surface') : next.kind;
+    const path = (selectors || next.surface?.selector || '').split(' > ').filter(Boolean).slice(-3);
+    target.replaceChildren(create('span', 'crumb kind', kind), ...(path.length ? path : ['blank area']).map(part => create('span', 'crumb', part)));
     target.title = label;
+    const intents = next.reply ? [] : next.kind === 'drawing' ? ['Remove this', 'Tighten spacing', 'Align these']
+      : !next.targets.length || next.kind === 'background' ? ['Change the background', 'Reduce empty space', 'Add a divider']
+      : /^(h[1-6]|p|span|a|label|strong|em|li)$/.test(next.targets[0].tag || '') ? ['Reword this', 'Make it smaller', 'Make it bolder', 'Change the colour']
+      : ['Make it smaller', 'Add more spacing', 'Change the colour', 'Hide this'];
+    $('.intents').replaceChildren(...intents.map(text => {
+      const chip = create('button', '', text);
+      chip.type = 'button';
+      chip.onclick = () => {
+        textarea.value = textarea.value.trim() ? textarea.value.trimEnd() + ' ' + text.toLowerCase() : text + ': ';
+        textarea.focus({ preventScroll: true });
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+      };
+      return chip;
+    }));
     textarea.value = '';
     $('.attachment').replaceChildren();
     $('.attachment').hidden = true;
@@ -1197,6 +1345,139 @@
     modeTo(next);
   }
 
+
+  const agentNames = { anthropic: 'Claude API', adapter: 'OpenAI-compatible', builtin: 'Claude Code', opencode: 'OpenCode', mcp: 'My agent (MCP)', none: 'Export only' };
+  const agentPanel = $('.agent-panel');
+  const agentChoices = [
+    { group: 'Use an API key' },
+    { id: 'anthropic', title: 'Claude API', text: 'Niro calls Claude directly. Cheapest per note: source is pre-located and edits are batched.' },
+    { id: 'adapter', title: 'OpenAI-compatible API', text: 'OpenAI, OpenRouter, or a local Ollama model.' },
+    { group: 'Use a coding agent on this machine' },
+    { id: 'builtin', title: 'Claude Code', text: 'Runs your signed-in Claude Code, limited to Niro’s tools.', need: 'builtin' },
+    { id: 'opencode', title: 'OpenCode', text: 'Runs OpenCode in this project.', need: 'opencode' },
+    { id: 'mcp', title: 'My agent, through MCP', text: 'Your own harness pulls notes with niro_next and edits with its own tools.' },
+    { group: 'No agent' },
+    { id: 'none', title: 'Export only', text: 'Keep notes and export them as Markdown.' }
+  ];
+
+  async function openAgent() {
+    agentPanel.hidden = false;
+    agentPanel.querySelector('.msg').textContent = 'Loading…';
+    try {
+      agentInfo = await request('agent');
+      agentDraft = { agent: agentInfo.agent, model: agentInfo.model || '', effort: agentInfo.effort || 'medium', preset: agentInfo.preset || 'openai', apiKey: '' };
+      agentPanel.querySelector('.msg').textContent = '';
+      renderAgent();
+      agentPanel.querySelector('.choice[aria-checked="true"]')?.focus();
+    } catch (error) {
+      agentPanel.querySelector('.msg').textContent = error.message;
+    }
+  }
+
+  function field(label, input) {
+    const row = create(input.tagName === 'INPUT' ? 'label' : 'div', 'field-row');
+    row.append(create('span', '', label), input);
+    return row;
+  }
+  function textInput(key, placeholder, type = 'text') {
+    const input = create('input', '');
+    input.type = type;
+    input.placeholder = placeholder;
+    input.value = agentDraft[key] || '';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.oninput = () => { agentDraft[key] = input.value; };
+    return input;
+  }
+  function segmented(key, values, labels = values) {
+    const wrap = create('div', 'segmented');
+    for (const [index, value] of values.entries()) {
+      const button = create('button', '', labels[index]);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(agentDraft[key] === value));
+      button.onclick = () => { agentDraft[key] = value; renderAgent(); };
+      wrap.append(button);
+    }
+    return wrap;
+  }
+
+  function renderAgent() {
+    const body = agentPanel.querySelector('.agent-body');
+    const fieldsSlot = create('div', 'agent-fields');
+    const info = agentInfo, chosen = agentDraft.agent;
+    const items = [create('p', 'agent-lede', 'Pick who applies your notes. You can switch any time; notes already queued keep their agent.')];
+    if (!info.git) {
+      const warn = create('p', 'agent-warn');
+      warn.append(document.createTextNode('This folder is not a Git checkout, so agents cannot edit it yet. Run '), create('code', '', 'git init'), document.createTextNode(' in the project, then restart Niro.'));
+      items.push(warn);
+    }
+    for (const choice of agentChoices) {
+      if (choice.group) { items.push(create('div', 'agent-group', choice.group)); continue; }
+      const button = create('button', 'choice');
+      button.type = 'button';
+      button.setAttribute('role', 'radio');
+      button.setAttribute('aria-checked', String(chosen === choice.id));
+      const words = create('span', '');
+      words.append(create('b', '', choice.title), create('small', '', choice.text));
+      const missing = choice.need && !info.installed[choice.need];
+      const tag = info.agent === choice.id ? create('span', 'tag ok', 'in use') : missing ? create('span', 'tag warn', 'not installed') : create('span', 'tag', '');
+      button.append(create('span', 'dot'), words, tag);
+      button.onclick = () => { agentDraft.agent = choice.id; renderAgent(); };
+      items.push(button);
+      if (chosen === choice.id) items.push(fieldsSlot);
+    }
+    body.replaceChildren(...items);
+    const fields = fieldsSlot;
+    if (chosen === 'anthropic') {
+      fields.append(
+        field('API key', textInput('apiKey', info.agent === 'anthropic' && info.hasKey ? 'Saved for this session' : 'Empty uses ant auth login', 'password')),
+        field('Model', textInput('model', 'claude-opus-5-5')),
+        field('Effort', segmented('effort', ['low', 'medium', 'high'])),
+        create('p', '', 'The key stays in Niro’s memory until you stop it. It is never written to disk.'));
+    } else if (chosen === 'adapter') {
+      fields.append(
+        field('Provider', segmented('preset', ['openai', 'openrouter', 'ollama'], ['OpenAI', 'OpenRouter', 'Ollama'])),
+        field('Model', textInput('model', agentDraft.preset === 'ollama' ? 'qwen2.5-coder' : agentDraft.preset === 'openrouter' ? 'anthropic/claude-opus-5-5' : 'gpt-5')),
+        ...(agentDraft.preset === 'ollama' ? [] : [field('API key', textInput('apiKey', info.agent === 'adapter' && info.hasKey ? 'Saved for this session' : 'Paste a key', 'password'))]),
+        create('p', '', 'For any other endpoint, start Niro with niro --app.'));
+    } else if (chosen === 'mcp') {
+      const steps = create('p', '');
+      steps.append(document.createTextNode('Claude Code: '), create('code', '', 'claude --plugin-dir <niro>/plugin'), document.createTextNode(', then run '), create('code', '', '/niro'), document.createTextNode('. Any other harness: add this MCP server and call niro_next in a loop.'));
+      fields.append(steps, create('pre', '', JSON.stringify(info.mcp, null, 2)));
+    } else if (chosen === 'builtin') {
+      fields.append(field('Model', textInput('model', 'default from Claude Code')), create('p', '', 'Uses the account you signed in to Claude Code with. It can only read and edit this project through Niro.'));
+    }
+    const save = agentPanel.querySelector('[data-act="agent-save"]');
+    save.disabled = (chosen !== 'none' && !info.git) || Boolean(agentChoices.find(choice => choice.id === chosen)?.need && !info.installed[chosen]);
+    save.textContent = chosen === info.agent ? 'Save' : 'Use ' + agentNames[chosen];
+  }
+
+  async function saveAgent() {
+    const msg = agentPanel.querySelector('.msg');
+    msg.className = 'msg';
+    msg.textContent = 'Saving…';
+    try {
+      const { agent, model, effort, preset, apiKey } = agentDraft;
+      agentInfo = await request('agent', { agent, model, effort, preset, apiKey });
+      agentDraft.apiKey = '';
+      renderAgent();
+      msg.className = 'msg ok';
+      msg.textContent = 'Now using ' + agentNames[agentInfo.agent];
+      void refresh();
+      setTimeout(() => { if (msg.textContent.startsWith('Now using')) agentPanel.hidden = true; }, 900);
+    } catch (error) {
+      msg.className = 'msg err';
+      msg.textContent = error.message;
+    }
+  }
+
+  inbox.querySelector('.filters').onclick = event => {
+    const button = event.target.closest('[data-filter]');
+    if (!button) return;
+    inboxFilter = button.dataset.filter;
+    renderNotes();
+  };
+
   function act(name) {
     if (name === 'comment' || name === 'pen') return startTool(name);
     if (name === 'background') {
@@ -1250,6 +1531,13 @@
       $('input[type=file]').click();
     } else if (name === 'capture') {
       capture().catch(error => notify(error.message || 'Screenshot was cancelled.'));
+    } else if (name === 'agent') {
+      showMenu(false);
+      void openAgent();
+    } else if (name === 'agent-close') {
+      agentPanel.hidden = true;
+    } else if (name === 'agent-save') {
+      void saveAgent();
     } else if (name === 'send-menu') {
       showMenu(false);
       void operate('send');
@@ -1273,8 +1561,8 @@
     const target = event.composedPath()[0];
     if (target?.isContentEditable || /^(input|textarea|select)$/i.test(target?.tagName || '')) return;
     const key = event.key.toLowerCase();
-    if (key === 'escape' && (mode || !inbox.hidden || !menu.hidden)) {
-      if (mode) modeTo(''); else { showInbox(false); showMenu(false); }
+    if (key === 'escape' && (mode || !inbox.hidden || !menu.hidden || !agentPanel.hidden)) {
+      if (mode) modeTo(''); else if (!agentPanel.hidden) agentPanel.hidden = true; else { showInbox(false); showMenu(false); }
     } else if (key === 'c' || key === 'p') {
       startTool(key === 'c' ? 'comment' : 'pen');
     } else if (key === 'i') {

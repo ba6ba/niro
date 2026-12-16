@@ -7,6 +7,7 @@ import { WebSocketServer } from 'ws';
 import { createProxy } from './proxy.mjs';
 import { atomic, createStore } from './store.mjs';
 import { createQueue } from './queue.mjs';
+import { agentSettings, endpointPresets, installed } from './config.mjs';
 import { addNote, annotationRevision, canSendNote, clearNotes, pageId, reviewState, updateNote } from './annotations.mjs';
 import { exportNotes } from './export.mjs';
 import { detectBreakpoints, layoutFor } from './breakpoints.mjs';
@@ -52,7 +53,9 @@ export async function startBridge(config) {
   const store = await createStore(root);
   const pageOrigin = target?.origin;
   const isRepo = repository(root);
-  const canRun = config.agent !== 'none' && isRepo;
+  // Agent settings can change while the bridge runs (from the in-page Agent panel); the queue reads
+  // this object on every note.
+  const runtime = { ...config, canRun: config.agent !== 'none' && isRepo };
   let origin;
   let breakpointCache;
   let breakpointTime = 0;
@@ -68,7 +71,8 @@ export async function startBridge(config) {
     for (const socket of wss.clients) if (socket.readyState === 1) socket.send('changed');
   }
   const mcpServer = { command: process.execPath, args: [mcpBinary, '--root', root] };
-  const queue = await createQueue(root, store, { ...config, canRun, mcpServer }, broadcast);
+  runtime.mcpServer = mcpServer;
+  const queue = await createQueue(root, store, runtime, broadcast);
   const bootstrap = target && Buffer.from(JSON.stringify({ token: devToken, target: pageOrigin })).toString('base64url');
   const proxy = target && createProxy(target, bootstrap);
   const fonts = new Map(await Promise.all(['sans', 'mono'].map(async name => [
@@ -84,7 +88,7 @@ export async function startBridge(config) {
     if (target && source === origin && equals(supplied, devToken)) return 'dev';
     if (target && !source && equals(supplied, devToken)) return 'dev';
     if (extension && (!source || /^chrome-extension:\/\/[a-p]{32}$/.test(source)) && equals(supplied, extensionToken)) return 'extension';
-    if (!source && equals(supplied, mcpToken) && mcpAgents.has(config.agent)) return 'mcp';
+    if (!source && equals(supplied, mcpToken) && mcpAgents.has(runtime.agent)) return 'mcp';
     return null;
   }
   function allowedPage(raw, access) {
@@ -124,12 +128,25 @@ export async function startBridge(config) {
             id: note.id, revision: annotationRevision(note), page: note.page, number: note.number,
             kind: note.kind, thread: note.thread.map(message => message.text)
           })),
-          canRun, running: running()
+          canRun: runtime.canRun, running: running()
         });
       }
       if (req.method === 'POST' && action === 'send-all') {
         const input = await body(req);
         return json(res, 200, { count: await queue.send(null, input.approved) });
+      }
+      if (action === 'agent' && req.method === 'GET') return json(res, 200, await agentInfo());
+      if (action === 'agent' && req.method === 'POST') {
+        if (running()) throw new Error('Wait for the current batch to finish before changing the agent.');
+        const input = await body(req);
+        const next = await agentSettings(input, root, { presetsOnly: true });
+        // Keep a key that was already entered when the same agent is saved again without one.
+        if (!next.apiKey && next.agent === runtime.agent) next.apiKey = runtime.apiKey;
+        Object.assign(runtime, next, { canRun: next.agent !== 'none' && isRepo });
+        if (mcpAgents.has(runtime.agent)) await writeBridgeFile();
+        console.log('[niro] agent set to ' + runtime.agent + (runtime.model ? ' (' + runtime.model + ')' : ''));
+        broadcast();
+        return json(res, 200, await agentInfo());
       }
       if (req.method === 'GET' && action === 'state') {
         const page = allowedPage(url.searchParams.get('page'), access);
@@ -141,7 +158,7 @@ export async function startBridge(config) {
           })),
           undo: store.read().batches.some(batch => batch.status !== 'undone' && batch.files.length),
           running: running(),
-          canRun, agent: config.agent
+          canRun: runtime.canRun, agent: runtime.agent
         });
       }
       if (req.method === 'GET' && action === 'shot') {
@@ -199,6 +216,18 @@ export async function startBridge(config) {
   });
   origin = 'http://127.0.0.1:' + server.address().port;
   const running = () => store.read().batches.some(batch => ['queued', 'running'].includes(batch.status));
+  async function writeBridgeFile() {
+    await atomic(path.join(store.dir, 'bridge.json'), JSON.stringify({ origin, token: mcpToken }));
+  }
+  async function agentInfo() {
+    const preset = Object.entries(endpointPresets).find(([, url]) => url === runtime.apiUrl)?.[0] || null;
+    return {
+      agent: runtime.agent, model: runtime.model || null, effort: runtime.effort || null, preset,
+      customEndpoint: runtime.agent === 'adapter' && !preset, hasKey: Boolean(runtime.apiKey),
+      git: isRepo, installed: await installed(), canRun: runtime.canRun,
+      mcp: { mcpServers: { niro: { command: mcpBinary, args: ['--root', root] } } }
+    };
+  }
   function close() {
     for (const socket of wss.clients) socket.terminate();
     for (const socket of upgrades) socket.destroy();
@@ -207,9 +236,7 @@ export async function startBridge(config) {
     return new Promise(resolve => server.close(resolve));
   }
   try {
-    if (mcpAgents.has(config.agent)) {
-      await atomic(path.join(store.dir, 'bridge.json'), JSON.stringify({ origin, token: mcpToken }));
-    }
+    if (mcpAgents.has(runtime.agent)) await writeBridgeFile();
   } catch (error) {
     await close();
     throw error;

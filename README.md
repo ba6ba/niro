@@ -52,6 +52,8 @@ Extension-only sessions default to export mode and work in a directory without G
 
 ## Choose an agent
 
+Pick the agent in the page: open the inbox and click the agent name at the bottom (or **⋯ → Agent…**). The choice applies right away, without a restart. From the page, an OpenAI-compatible endpoint can only be OpenAI, OpenRouter or a local Ollama; for any other URL, start Niro with `niro --app` or `--agent adapter`. You can also set the agent at start-up with `--agent`:
+
 | Mode | Setup |
 | --- | --- |
 | `anthropic` | Claude API with your key: enter it in `niro --app`, set `ANTHROPIC_API_KEY`, or sign in with `ant auth login`. `--model` (default `claude-opus-5-5`) and `--effort` (default `medium`). Install the optional `@anthropic-ai/sdk` dependency. |

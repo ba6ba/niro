@@ -80,3 +80,22 @@ test('the MCP token works only on the MCP endpoint, and the extension token only
   assert.equal((await request(origin, '/__niro/state?page=' + page, { headers: { authorization: 'Bearer ' + extensionToken, origin: extensionOrigin } })).status, 200);
   assert.equal((await request(origin, '/__niro/state?page=' + page, { headers: { authorization: 'Bearer ' + extensionToken, origin: 'https://deployed.example' } })).status, 401);
 });
+
+test('the agent can be switched from the page, limited to known endpoints', async t => {
+  const { bridge: { origin, extensionUrl } } = await bridge(t, { agent: 'none' });
+  const headers = { authorization: 'Bearer ' + new URL(extensionUrl).hash.slice(1), origin: 'chrome-extension://' + 'a'.repeat(32), 'content-type': 'application/json' };
+  const read = JSON.parse((await request(origin, '/__niro/agent', { headers })).body);
+  assert.equal(read.agent, 'none');
+  assert.equal(read.git, true);
+  const post = body => request(origin, '/__niro/agent', { method: 'POST', headers, body: JSON.stringify(body) });
+  const custom = await post({ agent: 'adapter', apiUrl: 'https://attacker.example/v1', model: 'm' });
+  assert.equal(custom.status, 400);
+  const saved = JSON.parse((await post({ agent: 'adapter', preset: 'ollama', model: 'qwen' })).body);
+  assert.equal(saved.agent, 'adapter');
+  assert.equal(saved.preset, 'ollama');
+  assert.equal(saved.canRun, true);
+  assert.equal('apiKey' in saved, false);
+  const state = JSON.parse((await request(origin, '/__niro/state?page=' + encodeURIComponent('https://deployed.example/'), { headers })).body);
+  assert.equal(state.agent, 'adapter');
+  assert.equal(state.canRun, true);
+});

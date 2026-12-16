@@ -59,6 +59,40 @@ async function resolveDirectory(input, base) {
   return directory;
 }
 
+/** Hosted endpoints the in-page agent panel may choose. Any other URL comes from the CLI or launcher. */
+export const endpointPresets = Object.freeze({
+  openai: 'https://api.openai.com/v1/chat/completions',
+  openrouter: 'https://openrouter.ai/api/v1/chat/completions',
+  ollama: 'http://127.0.0.1:11434/v1/chat/completions'
+});
+
+export async function installed() {
+  const [claude, opencode] = await Promise.all([executable('claude'), executable('opencode')]);
+  return { builtin: claude, opencode };
+}
+
+/**
+ * Validate an agent choice for a project root. `presetsOnly` limits endpoint URLs to
+ * endpointPresets, for changes that arrive from the page rather than the terminal.
+ */
+export async function agentSettings(input, root, { presetsOnly = false } = {}) {
+  const agent = input.agent;
+  if (!modes.has(agent)) throw new Error('Choose a supported agent.');
+  if (agent !== 'none' && !repository(root)) throw new Error('Source editing requires the root of a Git checkout. Run git init in the project, or keep Export only.');
+  const command = { builtin: 'claude', opencode: 'opencode' }[agent];
+  if (command && !await executable(command)) throw new Error('Install ' + command + ' and add it to PATH, or choose a different agent.');
+  const model = (typeof input.model === 'string' && input.model.trim()) || undefined;
+  const apiKey = (typeof input.apiKey === 'string' && input.apiKey.trim()) || undefined;
+  let apiUrl;
+  if (agent === 'adapter') {
+    apiUrl = presetsOnly ? endpointPresets[input.preset] : input.apiUrl;
+    if (!apiUrl) throw new Error(presetsOnly ? 'Choose OpenAI, OpenRouter or Ollama. Use niro --app for a custom endpoint.' : 'Enter the endpoint URL.');
+    if (!model) throw new Error('Enter the model name for this endpoint.');
+  }
+  const effort = efforts.has(input.effort) ? input.effort : undefined;
+  return { agent, model, apiKey, apiUrl, effort };
+}
+
 export async function projectConfig(input, { base = process.cwd() } = {}) {
   const agent = input.agent || process.env.NIRO_AGENT || (input.target ? 'builtin' : 'none');
   if (!modes.has(agent)) throw new Error('Choose a supported agent.');
