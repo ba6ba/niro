@@ -69,7 +69,10 @@ export async function run(config, task, workspace, { openJob, mcpServer, exec = 
     const first = await Promise.race([finished, exited]);
     if (first.result) {
       // Claude ends its turn right after niro_finish; wait briefly for its usage report.
-      const last = await Promise.race([exited, new Promise(resolve => setTimeout(() => resolve({}), 30_000))]);
+      let timer;
+      const grace = new Promise(resolve => { timer = setTimeout(() => resolve({}), 30_000); });
+      const last = await Promise.race([exited, grace]);
+      clearTimeout(timer);
       const { toolCalls, ...result } = first.result;
       return { ...result, usage: { ...(last.output ? parseUsage(last.output) : {}), toolCalls } };
     }
