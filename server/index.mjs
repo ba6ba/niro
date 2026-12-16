@@ -71,6 +71,9 @@ export async function startBridge(config) {
   const queue = await createQueue(root, store, { ...config, canRun, mcpServer }, broadcast);
   const bootstrap = target && Buffer.from(JSON.stringify({ token: devToken, target: pageOrigin })).toString('base64url');
   const proxy = target && createProxy(target, bootstrap);
+  const fonts = new Map(await Promise.all(['sans', 'mono'].map(async name => [
+    'fonts/' + name + '.woff2', await readFile(new URL('../client/fonts/' + name + '.woff2', import.meta.url))
+  ])));
   const assets = new Map(await Promise.all([...assetNames].map(async name => [
     name, await readFile(new URL('../client/' + name, import.meta.url))
   ])));
@@ -98,6 +101,10 @@ export async function startBridge(config) {
       return json(res, 404, { error: 'Open a page and activate Niro from the Chrome toolbar.' });
     }
     const action = url.pathname.slice(prefix.length);
+    if (req.method === 'GET' && proxy && fonts.has(action)) {
+      res.writeHead(200, { 'content-type': 'font/woff2', 'cache-control': 'max-age=86400', 'x-content-type-options': 'nosniff' });
+      return res.end(fonts.get(action));
+    }
     if (req.method === 'GET' && proxy && assets.has(action)) {
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
       return res.end(assets.get(action));
