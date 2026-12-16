@@ -101,7 +101,7 @@ export async function startApp(port = 0) {
       const extensionFolder = config.extension ? await prepareExtension(config.root) : null;
       const bridge = await startBridge(config);
       const info = {
-        root: config.root, target: config.target?.origin || null, agent: config.agent,
+        root: config.root, target: config.target?.origin || null, agent: config.agent, model: config.model || null,
         proxyUrl: config.target ? bridge.origin : null, extensionUrl: bridge.extensionUrl || null,
         extensionFolder, mcpCommand: config.agent === 'mcp' ? { command: mcp, args: ['--root', config.root] } : null
       };

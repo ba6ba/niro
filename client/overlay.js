@@ -615,6 +615,16 @@
     detail.append(messages, create('span', 'metadata', state + ' · ' + (note.targets[0]?.selector || (note.surface ? 'blank · ' + note.surface.selector : 'blank'))));
     detail.append(create('span', 'metadata', note.layout || note.viewport.width + ' × ' + note.viewport.height));
     if (note.summary) detail.append(create('p', 'summary', note.summary));
+    const usage = note.usage;
+    if (usage) {
+      const parts = [];
+      if (usage.turns) parts.push(usage.turns + (usage.turns === 1 ? ' turn' : ' turns'));
+      if (usage.toolCalls) parts.push(usage.toolCalls + ' tool calls');
+      const tokens = (usage.inputTokens || 0) + (usage.cacheReadTokens || 0) + (usage.outputTokens || 0);
+      if (tokens) parts.push(Math.round(tokens / 100) / 10 + 'k tokens' + (usage.cacheReadTokens ? ' (' + Math.round(100 * usage.cacheReadTokens / tokens) + '% cached)' : ''));
+      if (usage.costUsd) parts.push('$' + usage.costUsd.toFixed(usage.costUsd < 0.01 ? 4 : 2));
+      if (parts.length) detail.append(create('span', 'metadata', parts.join(' · ')));
+    }
     if (note.shot) {
       const preview = create('button', '', 'Show screenshot');
       preview.onclick = async () => {
