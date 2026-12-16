@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { annotationRevision, canSendNote } from './annotations.mjs';
 import { detectBreakpoints } from './breakpoints.mjs';
 import { notePrompt } from './agents/prompt.mjs';
-import { runAgent } from './agents/providers.mjs';
+import { runAgent } from './agents/index.mjs';
 import { applySnapshot, createWorkspace, snapshot } from './snapshots.mjs';
 
 export async function createQueue(root, store, config, broadcast) {
