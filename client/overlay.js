@@ -569,7 +569,7 @@
       if (note.working) badge.append(create('span', 'spinner'));
       if (addressed) badge.title = 'Note ' + note.number;
       row.append(badge, create('strong', '', title.length > 110 ? title.slice(0, 107) + '…' : title));
-      open.append(row, create('span', 'metadata', label + ' · ' + note.kind + ' · ' + (note.targets[0]?.selector || 'blank')));
+      open.append(row, create('span', 'metadata', label + ' · ' + note.kind + ' · ' + (note.targets[0]?.selector || (note.surface ? 'blank · ' + note.surface.selector : 'blank'))));
       open.onclick = () => selectNote(note.id, true);
       card.append(open);
       notes.append(card);
@@ -597,7 +597,7 @@
     const messages = create('div', 'messages');
     messages.append(...note.thread.map(item => create('p', '', item.text)));
     const state = note.reviewState === 'open' ? note.status : note.reviewState;
-    detail.append(messages, create('span', 'metadata', state + ' · ' + (note.targets[0]?.selector || 'blank')));
+    detail.append(messages, create('span', 'metadata', state + ' · ' + (note.targets[0]?.selector || (note.surface ? 'blank · ' + note.surface.selector : 'blank'))));
     detail.append(create('span', 'metadata', note.layout || note.viewport.width + ' × ' + note.viewport.height));
     if (note.summary) detail.append(create('p', 'summary', note.summary));
     if (note.shot) {
@@ -645,7 +645,8 @@
     const target = $('.editor .metadata');
     target.hidden = Boolean(next.reply);
     const selectors = next.targets.map(target => target.selector).join(', ');
-    target.textContent = next.kind === 'background' ? 'Background · ' + selectors : selectors || 'Blank area';
+    target.textContent = next.kind === 'background' ? 'Background · ' + selectors
+      : selectors || (next.surface ? 'Blank area · on ' + next.surface.selector : 'Blank area');
     textarea.value = '';
     $('.attachment').replaceChildren();
     $('.attachment').hidden = true;
@@ -800,7 +801,10 @@
       const target = background ? pickBackground(point.x, point.y) : pick(point.x, point.y);
       const details = background ? identifyBackground(target) : identify(target);
       if (background && !details) return notify('Choose a visible page background.');
-      openDraft({ kind: mode, anchor: anchor(point), targets: details ? [details] : [], viewport: viewport() });
+      // A blank click still records the surface under it, so a note about that area's
+      // background or spacing can be acted on. The agent skips anything else.
+      const surface = !background && !details ? identifyBackground(pickBackground(point.x, point.y)) : null;
+      openDraft({ kind: mode, anchor: anchor(point), targets: details ? [details] : [], viewport: viewport(), ...(surface && { surface }) });
     } else if (mode === 'pen' && points.length) {
       points.push(point);
       if ((drawingTool === 'pen' && points.length < 3) || points.every(other => Math.hypot(other.x - point.x, other.y - point.y) < 6)) {

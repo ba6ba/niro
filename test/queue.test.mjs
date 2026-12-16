@@ -98,3 +98,58 @@ test('applied without an edit, or a failing apply, never leaves a note marked ap
   assert.match(store.read().notes[0].summary, /changed outside Niro/);
   assert.match(await readFile(path.join(root, 'app.css'), 'utf8'), /green/, 'the user edit survives');
 });
+
+test('blank pins with a surface reach the agent; pins with nothing under them do not', async t => {
+  const calls = [];
+  const root = await repo(t, { 'app.css': 'main { background: white; }\n' });
+  const store = await createStore(root);
+  const runAgent = async (config, task, workspace) => {
+    calls.push(task.prompt);
+    await workspace.tool('replace', { path: 'app.css', before: 'white', after: 'grey' });
+    return { status: 'applied', summary: 'Grey', usage: { turns: 2, costUsd: 0.01 } };
+  };
+  const queue = await createQueue(root, store, { agent: 'anthropic', canRun: true }, () => {}, { runAgent });
+  await addNote(store, page, noteInput({ targets: [], surface: { selector: 'main', tag: 'main', backgroundColor: 'rgb(255, 255, 255)' }, text: 'Make this background grey' }));
+  await addNote(store, page, noteInput({ targets: [], text: 'Fix this' }));
+  await queue.send(page);
+  await until(() => store.read().batches[0]?.status === 'finished');
+  const [surface, empty] = store.read().notes;
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /blank space\. Surface under the pin/);
+  assert.match(calls[0], /Likely source, pre-searched by Niro/, 'the locator found main in app.css');
+  assert.deepEqual([surface.status, surface.usage.costUsd], ['applied', 0.01]);
+  assert.deepEqual([empty.status, empty.summary], ['skipped', 'Not enough context']);
+});
+
+test('Claude Code style providers work the note through the shared MCP job', async t => {
+  const { root, store, queue: _unused } = await setup(t);
+  let queue;
+  const runAgent = async (config, task, workspace, { openJob, mcpServer }) => {
+    assert.deepEqual(mcpServer, { command: 'x' });
+    const job = openJob(task, workspace);
+    // What bin/niro-mcp would do on behalf of Claude Code:
+    assert.equal((await queue.mcp('next', {})).id, job.id);
+    await queue.mcp('replace', { id: job.id, path: 'app.css', before: 'red', after: 'blue' });
+    await queue.mcp('finish', { id: job.id, status: 'applied', summary: 'Blue' });
+    return { ...await job.done, usage: { turns: 3 } };
+  };
+  queue = await createQueue(root, store, { agent: 'builtin', canRun: true, mcpServer: { command: 'x' } }, () => {}, { runAgent });
+  await addNote(store, page, noteInput());
+  await queue.send(page);
+  await until(() => store.read().batches.at(-1)?.status === 'finished');
+  assert.deepEqual([store.read().notes[0].status, store.read().notes[0].usage.turns], ['applied', 3]);
+  assert.match(await readFile(path.join(root, 'app.css'), 'utf8'), /blue/);
+});
+
+test('niro_next can long-poll until a note is sent', async t => {
+  const { store, queue } = await setup(t);
+  const started = Date.now();
+  assert.deepEqual(await queue.mcp('next', { wait: 1 }), { waiting: true });
+  assert.ok(Date.now() - started >= 900, 'an idle wait lasts about the requested time');
+  const waiting = queue.mcp('next', { wait: 30 });
+  await addNote(store, page, noteInput());
+  await queue.send(page);
+  const job = await waiting;
+  assert.ok(job.id, 'the wait ends as soon as a job opens');
+  await queue.mcp('finish', { id: job.id, status: 'skipped', summary: 'Not enough context' });
+});

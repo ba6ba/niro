@@ -2,6 +2,7 @@ import http from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createProxy } from './proxy.mjs';
 import { atomic, createStore } from './store.mjs';
@@ -12,6 +13,9 @@ import { detectBreakpoints, layoutFor } from './breakpoints.mjs';
 import { createWorkspace, repository } from './snapshots.mjs';
 
 const prefix = '/__niro/';
+// Agents that reach notes through bin/niro-mcp: a harness the user runs, or Claude Code run by Niro.
+const mcpAgents = new Set(['mcp', 'builtin']);
+const mcpBinary = fileURLToPath(new URL('../bin/niro-mcp', import.meta.url));
 const assetNames = new Set(['dom.js', 'geometry.js', 'overlay.js']);
 const token = () => randomBytes(32).toString('base64url');
 function equals(a, b) {
@@ -63,7 +67,8 @@ export async function startBridge(config) {
   function broadcast() {
     for (const socket of wss.clients) if (socket.readyState === 1) socket.send('changed');
   }
-  const queue = await createQueue(root, store, { ...config, canRun }, broadcast);
+  const mcpServer = { command: process.execPath, args: [mcpBinary, '--root', root] };
+  const queue = await createQueue(root, store, { ...config, canRun, mcpServer }, broadcast);
   const bootstrap = target && Buffer.from(JSON.stringify({ token: devToken, target: pageOrigin })).toString('base64url');
   const proxy = target && createProxy(target, bootstrap);
   const assets = new Map(await Promise.all([...assetNames].map(async name => [
@@ -76,7 +81,7 @@ export async function startBridge(config) {
     if (target && source === origin && equals(supplied, devToken)) return 'dev';
     if (target && !source && equals(supplied, devToken)) return 'dev';
     if (extension && (!source || /^chrome-extension:\/\/[a-p]{32}$/.test(source)) && equals(supplied, extensionToken)) return 'extension';
-    if (!source && equals(supplied, mcpToken) && config.agent === 'mcp') return 'mcp';
+    if (!source && equals(supplied, mcpToken) && mcpAgents.has(config.agent)) return 'mcp';
     return null;
   }
   function allowedPage(raw, access) {
@@ -195,7 +200,7 @@ export async function startBridge(config) {
     return new Promise(resolve => server.close(resolve));
   }
   try {
-    if (config.agent === 'mcp') {
+    if (mcpAgents.has(config.agent)) {
       await atomic(path.join(store.dir, 'bridge.json'), JSON.stringify({ origin, token: mcpToken }));
     }
   } catch (error) {

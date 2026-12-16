@@ -62,7 +62,7 @@ test('adapter mode needs a model, an endpoint, and HTTPS unless the endpoint is 
   const root = await repo(t, {});
   const base = { root, target: 'http://127.0.0.1:5173', agent: 'adapter' };
   withEnv(t, {});
-  await assert.rejects(projectConfig(base), /Set NIRO_API_URL and NIRO_MODEL/);
+  await assert.rejects(projectConfig(base), /set NIRO_API_URL and NIRO_MODEL/);
   process.env.NIRO_API_URL = 'http://models.example.com/v1/chat/completions';
   await assert.rejects(projectConfig({ ...base, model: 'm' }), /Use HTTPS/);
   process.env.NIRO_API_URL = 'https://user:pw@models.example.com/v1';

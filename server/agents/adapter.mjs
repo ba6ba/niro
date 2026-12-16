@@ -25,5 +25,12 @@ export async function complete(config, messages) {
   });
   if (!response.ok) throw new Error('Model endpoint returned HTTP ' + response.status + '.');
   const data = await response.json();
-  return data.choices?.[0]?.message?.content;
+  return {
+    text: data.choices?.[0]?.message?.content,
+    usage: {
+      inputTokens: data.usage?.prompt_tokens ?? 0,
+      outputTokens: data.usage?.completion_tokens ?? 0,
+      cacheReadTokens: data.usage?.prompt_tokens_details?.cached_tokens ?? 0
+    }
+  };
 }

@@ -49,6 +49,12 @@ export async function addNote(store, page, input) {
       ...(kind === 'background' && { text: '', backgroundColor: string(target.backgroundColor, 100), backgroundImage: target.backgroundImage === true })
     }));
   const drawing = !['comment', 'background'].includes(kind);
+  const surface = kind === 'comment' && !targets.length && typeof input.surface?.selector === 'string' && input.surface.selector
+    ? {
+      selector: string(input.surface.selector, 1200), tag: string(input.surface.tag, 50), html: string(input.surface.html, 1200),
+      backgroundColor: string(input.surface.backgroundColor, 100), backgroundImage: input.surface.backgroundImage === true
+    }
+    : null;
   if (kind === 'background') {
     targets.splice(1);
     if (!targets.length || !targets[0].selector) throw new Error('Choose a page background.');
@@ -61,6 +67,7 @@ export async function addNote(store, page, input) {
     viewport: { width: viewport.width, height: viewport.height }
   };
   if (drawing) note.color = penColors.has(input.color) ? input.color : 'white';
+  if (surface) note.surface = surface;
   if (input.shot) note.shot = await store.saveShot(id, input.shot);
   await store.update(state => {
     note.number = (state.noteSequences[page] ?? 0) + 1;

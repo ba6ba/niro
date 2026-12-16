@@ -33,7 +33,15 @@ async function settings(req) {
     || typeof input.extension !== 'boolean' || typeof input.vision !== 'boolean') {
     throw new Error('Enter a project directory, connection, and agent.');
   }
-  return { ...input, root: input.root.trim(), target: input.target.trim(), model: input.model.trim(), port: 0 };
+  for (const key of ['apiKey', 'apiUrl', 'effort']) {
+    if (input[key] !== undefined && typeof input[key] !== 'string') throw new Error('Enter the agent settings as text.');
+  }
+  // The API key stays in this process's memory for the session and is never sent back to the page.
+  return {
+    root: input.root.trim(), target: input.target.trim(), agent: input.agent, model: input.model.trim(),
+    extension: input.extension, vision: input.vision, apiKey: input.apiKey?.trim(), apiUrl: input.apiUrl?.trim(),
+    effort: input.effort, port: 0
+  };
 }
 
 export async function startApp(port = 0) {

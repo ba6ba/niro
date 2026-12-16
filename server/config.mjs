@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { repository } from './snapshots.mjs';
 
-const modes = new Set(['builtin', 'adapter', 'opencode', 'mcp', 'none']);
+const modes = new Set(['builtin', 'anthropic', 'adapter', 'opencode', 'mcp', 'none']);
+const efforts = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
 export const loopback = host => ['127.0.0.1', '[::1]', 'localhost'].includes(host);
 
 function parseUrl(value, message) {
@@ -68,15 +69,19 @@ export async function projectConfig(input, { base = process.cwd() } = {}) {
   const command = { builtin: 'claude', opencode: 'opencode' }[agent];
   if (command && !await executable(command)) throw new Error('Install ' + command + ' and add it to PATH, or choose a different agent.');
   const model = input.model || process.env.NIRO_MODEL;
-  const apiKey = process.env.NIRO_API_KEY;
+  // Keys typed in the launcher live only in this process's memory; nothing writes them to disk.
+  // Without one, the Anthropic SDK falls back to ANTHROPIC_API_KEY or an `ant auth login` profile.
+  const apiKey = (typeof input.apiKey === 'string' && input.apiKey.trim()) || (agent === 'adapter' ? process.env.NIRO_API_KEY : undefined);
   let apiUrl;
   if (agent === 'adapter') {
-    if (!process.env.NIRO_API_URL || !model) throw new Error('Set NIRO_API_URL and NIRO_MODEL before launching Niro, or enter a model here.');
-    const url = parseUrl(process.env.NIRO_API_URL, 'Enter a valid NIRO_API_URL.');
+    const rawUrl = (typeof input.apiUrl === 'string' && input.apiUrl.trim()) || process.env.NIRO_API_URL;
+    if (!rawUrl || !model) throw new Error('Enter the endpoint URL and model, or set NIRO_API_URL and NIRO_MODEL before launching Niro.');
+    const url = parseUrl(rawUrl, 'Enter a valid endpoint URL.');
     if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback(url.hostname))) || url.username || url.password) {
       throw new Error('Use HTTPS for a hosted model endpoint, or HTTP for a loopback service.');
     }
     apiUrl = url.href;
   }
-  return { root, target, agent, model, apiUrl, apiKey, port: input.port, extension: input.extension, vision: input.vision };
+  const effort = efforts.has(input.effort) ? input.effort : undefined;
+  return { root, target, agent, model, apiUrl, apiKey, effort, port: input.port, extension: input.extension, vision: input.vision };
 }

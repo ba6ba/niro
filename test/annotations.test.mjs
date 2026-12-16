@@ -92,3 +92,12 @@ test('clearNotes only removes the given page', async t => {
   assert.deepEqual(store.read().notes.map(note => note.page), ['http://127.0.0.1:5173/keep']);
   assert.equal((await addNote(store, page, noteInput())).number, 3, 'numbers are never reused on a page');
 });
+
+test('blank comments keep a sanitised surface; other notes never do', async t => {
+  const store = await createStore(await tempDir(t));
+  const surface = { selector: 'main', tag: 'main', html: '<main>', backgroundColor: 'rgb(0, 0, 0)', backgroundImage: 'yes', text: 'secret' };
+  const blank = await addNote(store, page, noteInput({ targets: [], surface }));
+  assert.deepEqual(blank.surface, { selector: 'main', tag: 'main', html: '<main>', backgroundColor: 'rgb(0, 0, 0)', backgroundImage: false });
+  assert.equal((await addNote(store, page, noteInput({ surface }))).surface, undefined, 'a note with a target has no surface');
+  assert.equal((await addNote(store, page, noteInput({ targets: [], surface: { selector: '' } }))).surface, undefined);
+});

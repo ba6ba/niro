@@ -63,7 +63,7 @@ test('notePrompt carries the request, layout and targets as reference data', () 
   assert.ok(prompt.startsWith(instruction));
   assert.match(prompt, /- Make it blue\n- and bold/);
   assert.match(prompt, /Layout: 800 × 600 CSS px · md/);
-  assert.match(prompt, /"selector": ".cta"/);
+  assert.match(prompt, /"selector":".cta"/);
   assert.doesNotMatch(prompt, /background surface|Screenshot attachment/);
   const background = notePrompt({ ...note, kind: 'background', targets: [], shot: 'x.png' }, {});
   assert.match(background, /background surface/);
