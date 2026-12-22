@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="niro-session" content="APP_SESSION_TOKEN">
-  <meta name="theme-color" content="#161617">
+  <meta name="theme-color" content="#111111">
   <title>Niro</title>
   <link rel="stylesheet" href="/app.css">
   <script defer src="/app.js"></script>
@@ -34,13 +34,45 @@
         <div class="field">
           <label for="agent">Agent</label>
           <div><select id="agent" name="agent">
-            <option value="builtin">Claude Code</option>
-            <option value="opencode">OpenCode</option>
-            <option value="adapter">OpenAI-compatible endpoint</option>
-            <option value="mcp">MCP client</option>
+            <optgroup label="Use an API key">
+              <option value="anthropic">Claude API</option>
+              <option value="adapter">OpenAI-compatible API</option>
+            </optgroup>
+            <optgroup label="Use a coding agent on this machine">
+              <option value="builtin">Claude Code</option>
+              <option value="opencode">OpenCode</option>
+              <option value="mcp">My agent, through MCP (plugin)</option>
+            </optgroup>
             <option value="none">Export only</option>
           </select>
           <p id="agent-help" aria-live="polite"></p></div>
+        </div>
+        <div class="field" id="provider-field" hidden>
+          <label for="provider">Provider</label>
+          <div><select id="provider" name="provider">
+            <option value="https://api.openai.com/v1/chat/completions">OpenAI</option>
+            <option value="https://openrouter.ai/api/v1/chat/completions">OpenRouter</option>
+            <option value="http://127.0.0.1:11434/v1/chat/completions">Ollama (local)</option>
+            <option value="">Custom endpoint</option>
+          </select></div>
+        </div>
+        <div class="field" id="url-field" hidden>
+          <label for="apiUrl">Endpoint URL</label>
+          <div><input name="apiUrl" id="apiUrl" type="url" spellcheck="false" autocomplete="off" placeholder="https://models.example.com/v1/chat/completions">
+          <p>HTTPS, or a local address.</p></div>
+        </div>
+        <div class="field" id="key-field" hidden>
+          <label for="apiKey">API key <span id="key-optional">(optional)</span></label>
+          <div><input name="apiKey" id="apiKey" type="password" spellcheck="false" autocomplete="off" placeholder="Paste a key">
+          <p id="key-help">Kept in memory for this session only. It is never written to disk or shown again.</p></div>
+        </div>
+        <div class="field" id="effort-field" hidden>
+          <label for="effort">Effort</label>
+          <div><select id="effort" name="effort">
+            <option value="low">Low: fastest, cheapest</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High: most thorough</option>
+          </select></div>
         </div>
         <div class="field" id="model-field" hidden>
           <label for="model">Model <span>(optional)</span></label>
@@ -75,8 +107,8 @@
         </dl>
       </section>
       <section id="mcp-settings" hidden aria-labelledby="mcp-title">
-        <h2 id="mcp-title">MCP client</h2>
-        <p>Add this stdio server to your MCP client before sending a batch.</p>
+        <h2 id="mcp-title">Connect your agent</h2>
+        <p>Claude Code: start it in the project with <code>claude --plugin-dir &lt;niro&gt;/plugin</code> and run <code>/niro</code>. Any other MCP client: add this stdio server, then ask it to work through Niro notes.</p>
         <pre id="mcp-command"></pre>
       </section>
       <footer>

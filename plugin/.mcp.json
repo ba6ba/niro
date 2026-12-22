@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "niro": { "command": "niro-mcp", "args": [] }
+  }
+}

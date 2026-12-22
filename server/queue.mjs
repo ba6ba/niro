@@ -1,14 +1,27 @@
 import { randomUUID } from 'node:crypto';
 import { annotationRevision, canSendNote } from './annotations.mjs';
 import { detectBreakpoints } from './breakpoints.mjs';
-import { notePrompt } from './agents/prompt.mjs';
-import { runAgent } from './agents/providers.mjs';
+import { instruction, noteBody } from './agents/prompt.mjs';
+import { locate } from './agents/locate.mjs';
+import { runAgent } from './agents/index.mjs';
 import { applySnapshot, createWorkspace, snapshot } from './snapshots.mjs';
 
-export async function createQueue(root, store, config, broadcast) {
+export const jobTimeout = 15 * 60_000;
+const maxWait = 120;
+
+/**
+ * @param {string} root
+ * @param {object} store
+ * @param {object} config  Includes canRun, agent, and mcpServer for MCP-driven agents.
+ * @param {Function} broadcast
+ * @param {{runAgent?: Function}} [hooks]  Test override for the agent runner.
+ */
+export async function createQueue(root, store, config, broadcast, hooks = {}) {
+  const run = hooks.runAgent ?? runAgent;
   let processing = false;
   let workingNote = null;
   let job = null;
+  let waiters = [];
   let mcpTail = Promise.resolve();
   let started = false;
 
@@ -35,6 +48,52 @@ export async function createQueue(root, store, config, broadcast) {
     });
   }
 
+  /** The one active job that MCP clients (a harness, or Claude Code run by Niro) work on. */
+  function openJob(task, workspace, note) {
+    let resolve, reject;
+    const done = new Promise((res, rej) => { resolve = res; reject = rej; });
+    const id = randomUUID();
+    const timer = setTimeout(() => close(new Error('The agent did not finish this note within 15 minutes.')), jobTimeout);
+    function close(error, result) {
+      if (job?.id !== id) return;
+      clearTimeout(timer);
+      job = null;
+      if (error) reject(error);
+      else resolve(result);
+    }
+    job = { id, note, prompt: task.system + '\n\n' + task.prompt, workspace, toolCalls: 0, finish: result => close(null, { ...result, toolCalls: job.toolCalls }) };
+    for (const wake of waiters) wake();
+    waiters = [];
+    return { id, done, cancel: () => close(new Error('The job was cancelled.')) };
+  }
+
+  function waitForJob(seconds) {
+    if (job || !seconds) return Promise.resolve();
+    return new Promise(resolve => {
+      const timer = setTimeout(() => { waiters = waiters.filter(item => item !== wake); resolve(); }, seconds * 1000);
+      const wake = () => { clearTimeout(timer); resolve(); };
+      waiters.push(wake);
+    });
+  }
+
+  async function runNote(note, workspace, breakpoints) {
+    const snippets = await locate(note, workspace);
+    let image;
+    if (note.shot && config.vision) {
+      const bytes = await store.shot(note.shot);
+      image = 'data:image/' + (note.shot.endsWith('.png') ? 'png' : 'jpeg') + ';base64,' + bytes.toString('base64');
+    }
+    const task = { system: instruction, prompt: noteBody(note, breakpoints, snippets), image };
+    if (config.agent === 'mcp') {
+      const { toolCalls, ...result } = await openJob(task, workspace, note).done;
+      return { ...result, usage: { toolCalls } };
+    }
+    return run(config, task, workspace, {
+      openJob: (jobTask, jobWorkspace) => openJob(jobTask, jobWorkspace, note),
+      mcpServer: config.mcpServer
+    });
+  }
+
   async function finishBatch(batch) {
     const results = new Map();
     let files = [];
@@ -43,7 +102,8 @@ export async function createQueue(root, store, config, broadcast) {
       const breakpoints = await detectBreakpoints(workspace);
       for (const id of batch.ids) {
         const note = store.read().notes.find(item => item.id === id);
-        if (!note.targets.length) {
+        // Notes with no target and no surface under the pin carry nothing to act on.
+        if (!note.targets.length && !note.surface) {
           results.set(id, { status: 'skipped', summary: 'Not enough context' });
           continue;
         }
@@ -52,24 +112,16 @@ export async function createQueue(root, store, config, broadcast) {
           workingNote = id;
           await mark(id, 'running', '', batch.id);
           const before = await workspace.changes();
-          const prompt = notePrompt(note, breakpoints);
-          let image;
-          if (note.shot && config.vision) {
-            const bytes = await store.shot(note.shot);
-            image = 'data:image/' + (note.shot.endsWith('.png') ? 'png' : 'jpeg') + ';base64,' + bytes.toString('base64');
-          }
-          const result = config.agent === 'mcp'
-            ? await awaitMcp(note, prompt, workspace)
-            : await runAgent(config, prompt, workspace, image);
+          const result = await runNote(note, workspace, breakpoints);
           const after = await workspace.changes();
           const changed = before.length !== after.length || before.some((entry, index) => {
             return after[index]?.name !== entry.name || !after[index].after.equals(entry.after);
           });
           if (result.status === 'applied' && changed) {
-            results.set(id, { status: 'applied', summary: result.summary || 'Updated source' });
+            results.set(id, { status: 'applied', summary: result.summary || 'Updated source', usage: result.usage });
           } else {
             workspace.discard(savepoint);
-            results.set(id, { status: 'skipped', summary: 'Not enough context' });
+            results.set(id, { status: 'skipped', summary: 'Not enough context', usage: result.usage });
           }
         } catch (error) {
           workspace.discard(savepoint);
@@ -96,8 +148,10 @@ export async function createQueue(root, store, config, broadcast) {
       current.files = files;
       current.status = [...results.values()].some(result => result.status === 'failed') ? 'failed' : 'finished';
       for (const note of state.notes.filter(note => results.has(note.id))) {
-        const { status, summary } = results.get(note.id);
+        const { status, summary, usage } = results.get(note.id);
         Object.assign(note, { status, summary: String(summary).slice(0, 500), batchId: batch.id });
+        if (usage && Object.values(usage).some(Boolean)) note.usage = usage;
+        else delete note.usage;
       }
     });
   }
@@ -116,16 +170,6 @@ export async function createQueue(root, store, config, broadcast) {
     } finally {
       processing = false;
     }
-  }
-
-  function awaitMcp(note, prompt, workspace) {
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        job = null;
-        reject(new Error('The MCP client did not finish this note within 15 minutes.'));
-      }, 15 * 60_000);
-      job = { id: randomUUID(), note, prompt, workspace, resolve, timer };
-    });
   }
 
   return {
@@ -171,18 +215,20 @@ export async function createQueue(root, store, config, broadcast) {
         started = false;
       }
     },
-    mcp(action, args) {
+    async mcp(action, args) {
+      if (action === 'next') {
+        const seconds = Number.isSafeInteger(args.wait) ? Math.min(Math.max(args.wait, 0), maxWait) : 0;
+        await waitForJob(seconds);
+      }
       const result = mcpTail.then(async () => {
-        if (action === 'next') return job ? { id: job.id, prompt: job.prompt, screenshot: job.note.shot } : { waiting: true };
+        if (action === 'next') return job ? { id: job.id, prompt: job.prompt, screenshot: job.note?.shot } : { waiting: true };
         if (!job || args.id !== job.id) throw new Error('This job is no longer active.');
         if (action === 'finish') {
           if (!['applied', 'skipped'].includes(args.status)) throw new Error('Status must be applied or skipped.');
-          const current = job;
-          job = null;
-          clearTimeout(current.timer);
-          current.resolve({ status: args.status, summary: String(args.summary || '') });
+          job.finish({ status: args.status, summary: String(args.summary || '') });
           return { accepted: true };
         }
+        job.toolCalls++;
         return job.workspace.tool(action, args);
       });
       mcpTail = result.catch(() => {});

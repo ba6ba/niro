@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { repository } from './snapshots.mjs';
 
-const modes = new Set(['builtin', 'adapter', 'opencode', 'mcp', 'none']);
+const modes = new Set(['builtin', 'anthropic', 'adapter', 'opencode', 'mcp', 'none']);
+const efforts = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
 export const loopback = host => ['127.0.0.1', '[::1]', 'localhost'].includes(host);
 
 function parseUrl(value, message) {
@@ -58,6 +59,40 @@ async function resolveDirectory(input, base) {
   return directory;
 }
 
+/** Hosted endpoints the in-page agent panel may choose. Any other URL comes from the CLI or launcher. */
+export const endpointPresets = Object.freeze({
+  openai: 'https://api.openai.com/v1/chat/completions',
+  openrouter: 'https://openrouter.ai/api/v1/chat/completions',
+  ollama: 'http://127.0.0.1:11434/v1/chat/completions'
+});
+
+export async function installed() {
+  const [claude, opencode] = await Promise.all([executable('claude'), executable('opencode')]);
+  return { builtin: claude, opencode };
+}
+
+/**
+ * Validate an agent choice for a project root. `presetsOnly` limits endpoint URLs to
+ * endpointPresets, for changes that arrive from the page rather than the terminal.
+ */
+export async function agentSettings(input, root, { presetsOnly = false } = {}) {
+  const agent = input.agent;
+  if (!modes.has(agent)) throw new Error('Choose a supported agent.');
+  if (agent !== 'none' && !repository(root)) throw new Error('Source editing requires the root of a Git checkout. Run git init in the project, or keep Export only.');
+  const command = { builtin: 'claude', opencode: 'opencode' }[agent];
+  if (command && !await executable(command)) throw new Error('Install ' + command + ' and add it to PATH, or choose a different agent.');
+  const model = (typeof input.model === 'string' && input.model.trim()) || undefined;
+  const apiKey = (typeof input.apiKey === 'string' && input.apiKey.trim()) || undefined;
+  let apiUrl;
+  if (agent === 'adapter') {
+    apiUrl = presetsOnly ? endpointPresets[input.preset] : input.apiUrl;
+    if (!apiUrl) throw new Error(presetsOnly ? 'Choose OpenAI, OpenRouter or Ollama. Use niro --app for a custom endpoint.' : 'Enter the endpoint URL.');
+    if (!model) throw new Error('Enter the model name for this endpoint.');
+  }
+  const effort = efforts.has(input.effort) ? input.effort : undefined;
+  return { agent, model, apiKey, apiUrl, effort };
+}
+
 export async function projectConfig(input, { base = process.cwd() } = {}) {
   const agent = input.agent || process.env.NIRO_AGENT || (input.target ? 'builtin' : 'none');
   if (!modes.has(agent)) throw new Error('Choose a supported agent.');
@@ -68,15 +103,19 @@ export async function projectConfig(input, { base = process.cwd() } = {}) {
   const command = { builtin: 'claude', opencode: 'opencode' }[agent];
   if (command && !await executable(command)) throw new Error('Install ' + command + ' and add it to PATH, or choose a different agent.');
   const model = input.model || process.env.NIRO_MODEL;
-  const apiKey = process.env.NIRO_API_KEY;
+  // Keys typed in the launcher live only in this process's memory; nothing writes them to disk.
+  // Without one, the Anthropic SDK falls back to ANTHROPIC_API_KEY or an `ant auth login` profile.
+  const apiKey = (typeof input.apiKey === 'string' && input.apiKey.trim()) || (agent === 'adapter' ? process.env.NIRO_API_KEY : undefined);
   let apiUrl;
   if (agent === 'adapter') {
-    if (!process.env.NIRO_API_URL || !model) throw new Error('Set NIRO_API_URL and NIRO_MODEL before launching Niro, or enter a model here.');
-    const url = parseUrl(process.env.NIRO_API_URL, 'Enter a valid NIRO_API_URL.');
+    const rawUrl = (typeof input.apiUrl === 'string' && input.apiUrl.trim()) || process.env.NIRO_API_URL;
+    if (!rawUrl || !model) throw new Error('Enter the endpoint URL and model, or set NIRO_API_URL and NIRO_MODEL before launching Niro.');
+    const url = parseUrl(rawUrl, 'Enter a valid endpoint URL.');
     if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback(url.hostname))) || url.username || url.password) {
       throw new Error('Use HTTPS for a hosted model endpoint, or HTTP for a loopback service.');
     }
     apiUrl = url.href;
   }
-  return { root, target, agent, model, apiUrl, apiKey, port: input.port, extension: input.extension, vision: input.vision };
+  const effort = efforts.has(input.effort) ? input.effort : undefined;
+  return { root, target, agent, model, apiUrl, apiKey, effort, port: input.port, extension: input.extension, vision: input.vision };
 }

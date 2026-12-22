@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto';
 const prefix = '/__niro/';
 const hopByHop = ['connection', 'proxy-connection', 'keep-alive', 'transfer-encoding', 'te', 'trailer', 'upgrade', 'proxy-authenticate', 'proxy-authorization'];
 
-function cleanHeaders(headers) {
+export function cleanHeaders(headers) {
   const clean = { ...headers };
   for (const name of [...hopByHop, ...(headers.connection || '').toLowerCase().split(',').map(value => value.trim())]) {
     delete clean[name];
@@ -13,7 +13,7 @@ function cleanHeaders(headers) {
   return clean;
 }
 
-function rewritePolicy(policy, nonce) {
+export function rewritePolicy(policy, nonce) {
   return policy.split(',').map(variant => {
     const directives = variant.split(';').map(value => value.trim()).filter(Boolean);
     const get = name => directives.find(value => value.split(/\s/)[0] === name);

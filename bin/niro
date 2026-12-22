@@ -12,14 +12,16 @@ const help = `Niro · annotate a running web app
   niro [--target http://127.0.0.1:5173] [--root .]
   niro --extension [--target http://127.0.0.1:5173]
 
-  --agent MODE    builtin, adapter, opencode, mcp, or none (default: builtin)
+  --agent MODE    builtin (Claude Code), anthropic, adapter, opencode, mcp, or none (default: builtin)
   --model MODEL   Provider model when applicable
+  --effort LEVEL  low, medium, high, xhigh, or max for the anthropic agent
   --app-port PORT Dev server port, shorthand for --target
   --port PORT     Niro port, defaults to a free port
   --vision        Include screenshots with compatible adapter models
   --help         Show usage
 
-Adapter environment: NIRO_API_URL, NIRO_API_KEY, NIRO_MODEL`;
+Adapter environment: NIRO_API_URL, NIRO_API_KEY, NIRO_MODEL
+Anthropic: ANTHROPIC_API_KEY, or sign in with: ant auth login. Keys can also be entered in niro --app.`;
 
 function port(value) {
   if (!/^\d{1,5}$/.test(value) || Number(value) > 65535) throw new Error('Use a valid TCP port.');
@@ -45,7 +47,7 @@ async function serveBridge(values, bridgePort) {
 async function main() {
   const { values } = parseArgs({ options: {
     target: { type: 'string' }, root: { type: 'string' }, agent: { type: 'string' },
-    model: { type: 'string' }, port: { type: 'string', default: '0' }, 'app-port': { type: 'string' },
+    model: { type: 'string' }, effort: { type: 'string' }, port: { type: 'string', default: '0' }, 'app-port': { type: 'string' },
     extension: { type: 'boolean' }, app: { type: 'boolean' }, vision: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' }
   } });

@@ -2,16 +2,21 @@ import http from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createProxy } from './proxy.mjs';
 import { atomic, createStore } from './store.mjs';
 import { createQueue } from './queue.mjs';
+import { agentSettings, endpointPresets, installed } from './config.mjs';
 import { addNote, annotationRevision, canSendNote, clearNotes, pageId, reviewState, updateNote } from './annotations.mjs';
 import { exportNotes } from './export.mjs';
 import { detectBreakpoints, layoutFor } from './breakpoints.mjs';
 import { createWorkspace, repository } from './snapshots.mjs';
 
 const prefix = '/__niro/';
+// Agents that reach notes through bin/niro-mcp: a harness the user runs, or Claude Code run by Niro.
+const mcpAgents = new Set(['mcp', 'builtin']);
+const mcpBinary = fileURLToPath(new URL('../bin/niro-mcp', import.meta.url));
 const assetNames = new Set(['dom.js', 'geometry.js', 'overlay.js']);
 const token = () => randomBytes(32).toString('base64url');
 function equals(a, b) {
@@ -48,7 +53,11 @@ export async function startBridge(config) {
   const store = await createStore(root);
   const pageOrigin = target?.origin;
   const isRepo = repository(root);
-  const canRun = config.agent !== 'none' && isRepo;
+  // Agent settings can change while the bridge runs (from the in-page Agent panel); the queue reads
+  // this object on every note.
+  const runtime = { ...config, canRun: config.agent !== 'none' && isRepo };
+  const keyId = settings => settings.agent + ' ' + (settings.apiUrl || '');
+  const savedKeys = new Map(config.apiKey ? [[keyId(config), config.apiKey]] : []);
   let origin;
   let breakpointCache;
   let breakpointTime = 0;
@@ -63,9 +72,14 @@ export async function startBridge(config) {
   function broadcast() {
     for (const socket of wss.clients) if (socket.readyState === 1) socket.send('changed');
   }
-  const queue = await createQueue(root, store, { ...config, canRun }, broadcast);
+  const mcpServer = { command: process.execPath, args: [mcpBinary, '--root', root] };
+  runtime.mcpServer = mcpServer;
+  const queue = await createQueue(root, store, runtime, broadcast);
   const bootstrap = target && Buffer.from(JSON.stringify({ token: devToken, target: pageOrigin })).toString('base64url');
   const proxy = target && createProxy(target, bootstrap);
+  const fonts = new Map(await Promise.all(['sans', 'mono'].map(async name => [
+    'fonts/' + name + '.woff2', await readFile(new URL('../client/fonts/' + name + '.woff2', import.meta.url))
+  ])));
   const assets = new Map(await Promise.all([...assetNames].map(async name => [
     name, await readFile(new URL('../client/' + name, import.meta.url))
   ])));
@@ -76,7 +90,7 @@ export async function startBridge(config) {
     if (target && source === origin && equals(supplied, devToken)) return 'dev';
     if (target && !source && equals(supplied, devToken)) return 'dev';
     if (extension && (!source || /^chrome-extension:\/\/[a-p]{32}$/.test(source)) && equals(supplied, extensionToken)) return 'extension';
-    if (!source && equals(supplied, mcpToken) && config.agent === 'mcp') return 'mcp';
+    if (!source && equals(supplied, mcpToken) && mcpAgents.has(runtime.agent)) return 'mcp';
     return null;
   }
   function allowedPage(raw, access) {
@@ -93,6 +107,10 @@ export async function startBridge(config) {
       return json(res, 404, { error: 'Open a page and activate Niro from the Chrome toolbar.' });
     }
     const action = url.pathname.slice(prefix.length);
+    if (req.method === 'GET' && proxy && fonts.has(action)) {
+      res.writeHead(200, { 'content-type': 'font/woff2', 'cache-control': 'max-age=86400', 'x-content-type-options': 'nosniff' });
+      return res.end(fonts.get(action));
+    }
     if (req.method === 'GET' && proxy && assets.has(action)) {
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
       return res.end(assets.get(action));
@@ -112,12 +130,31 @@ export async function startBridge(config) {
             id: note.id, revision: annotationRevision(note), page: note.page, number: note.number,
             kind: note.kind, thread: note.thread.map(message => message.text)
           })),
-          canRun, running: running()
+          canRun: runtime.canRun, running: running()
         });
       }
       if (req.method === 'POST' && action === 'send-all') {
         const input = await body(req);
         return json(res, 200, { count: await queue.send(null, input.approved) });
+      }
+      if (action === 'agent' && req.method === 'GET') return json(res, 200, await agentInfo());
+      if (action === 'agent' && req.method === 'POST') {
+        if (running()) throw new Error('Wait for the current batch to finish before changing the agent.');
+        const input = await body(req);
+        // The page shares its JavaScript with the app being annotated, so a key never comes from
+        // here: any script on the page could send one and route notes to an account it controls.
+        // Keys come only from the terminal (niro --app, NIRO_API_KEY, ANTHROPIC_API_KEY).
+        const next = await agentSettings({ ...input, apiKey: undefined }, root, { presetsOnly: true });
+        // A saved key is reused only for the agent and endpoint it was entered for.
+        next.apiKey = savedKeys.get(keyId(next));
+        if (next.agent === 'adapter' && !next.apiKey && next.apiUrl !== endpointPresets.ollama) {
+          throw new Error('Enter the API key for this endpoint with niro --app, or set NIRO_API_KEY.');
+        }
+        Object.assign(runtime, next, { canRun: next.agent !== 'none' && isRepo });
+        if (mcpAgents.has(runtime.agent)) await writeBridgeFile();
+        console.log('[niro] agent set to ' + runtime.agent + (runtime.model ? ' (' + runtime.model + ')' : ''));
+        broadcast();
+        return json(res, 200, await agentInfo());
       }
       if (req.method === 'GET' && action === 'state') {
         const page = allowedPage(url.searchParams.get('page'), access);
@@ -129,7 +166,7 @@ export async function startBridge(config) {
           })),
           undo: store.read().batches.some(batch => batch.status !== 'undone' && batch.files.length),
           running: running(),
-          canRun, agent: config.agent
+          canRun: runtime.canRun, agent: runtime.agent
         });
       }
       if (req.method === 'GET' && action === 'shot') {
@@ -187,6 +224,23 @@ export async function startBridge(config) {
   });
   origin = 'http://127.0.0.1:' + server.address().port;
   const running = () => store.read().batches.some(batch => ['queued', 'running'].includes(batch.status));
+  async function writeBridgeFile() {
+    await atomic(path.join(store.dir, 'bridge.json'), JSON.stringify({ origin, token: mcpToken }));
+  }
+  async function agentInfo() {
+    const preset = Object.entries(endpointPresets).find(([, url]) => url === runtime.apiUrl)?.[0] || null;
+    return {
+      agent: runtime.agent, model: runtime.model || null, effort: runtime.effort || null, preset,
+      customEndpoint: runtime.agent === 'adapter' && !preset, hasKey: Boolean(runtime.apiKey),
+      // Which choices in the page panel already have a key from the terminal. Never the key itself.
+      keys: {
+        anthropic: savedKeys.has(keyId({ agent: 'anthropic' })),
+        ...Object.fromEntries(Object.entries(endpointPresets).map(([name, apiUrl]) => [name, savedKeys.has(keyId({ agent: 'adapter', apiUrl }))]))
+      },
+      git: isRepo, installed: await installed(), canRun: runtime.canRun,
+      mcp: { mcpServers: { niro: { command: mcpBinary, args: ['--root', root] } } }
+    };
+  }
   function close() {
     for (const socket of wss.clients) socket.terminate();
     for (const socket of upgrades) socket.destroy();
@@ -195,9 +249,7 @@ export async function startBridge(config) {
     return new Promise(resolve => server.close(resolve));
   }
   try {
-    if (config.agent === 'mcp') {
-      await atomic(path.join(store.dir, 'bridge.json'), JSON.stringify({ origin, token: mcpToken }));
-    }
+    if (mcpAgents.has(runtime.agent)) await writeBridgeFile();
   } catch (error) {
     await close();
     throw error;

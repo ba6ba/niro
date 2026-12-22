@@ -47,3 +47,41 @@ test('explicit circle and arrow tools produce consistent targets from a drag', (
   assert.equal(arrow.stroke.length, 5);
   assert.notEqual(arrow.stroke[2].x, arrow.stroke[4].x);
 });
+
+const { drawShape, shapeStroke } = context.NiroGeometry;
+// Objects built inside the vm context have their own prototypes, so compare plain copies.
+const plain = value => JSON.parse(JSON.stringify(value));
+
+test('shape tools turn a drag into a clean circle or arrow stroke', () => {
+  const drag = [{ x: 0, y: 0 }, { x: 5, y: 3 }, { x: 100, y: 50 }];
+  assert.equal(shapeStroke('pen', drag), drag);
+  const circle = shapeStroke('circle', drag);
+  assert.equal(circle.length, 65);
+  assert.deepEqual(plain(circle[0]), { x: 100, y: 25 });
+  assert.ok(circle.every(point => point.x >= -1e-9 && point.x <= 100 + 1e-9 && point.y >= -1e-9 && point.y <= 50 + 1e-9));
+  const arrow = shapeStroke('arrow', drag);
+  assert.deepEqual(plain(arrow.slice(0, 2)), [drag[0], drag.at(-1)]);
+  assert.equal(arrow.length, 5);
+  assert.deepEqual(plain(shapeStroke('circle', [{ x: 1, y: 1 }])), [{ x: 1, y: 1 }], 'single points are left alone');
+});
+
+test('drawShape reports a marker where the composer docks', () => {
+  const drag = [{ x: 0, y: 0 }, { x: 100, y: 50 }];
+  const arrow = drawShape('arrow', drag);
+  assert.deepEqual(plain([arrow.shape.kind, arrow.marker, arrow.shape.tip]), ['arrow', { x: 100, y: 50 }, { x: 100, y: 50 }]);
+  const circle = drawShape('circle', drag);
+  assert.deepEqual([circle.shape.kind, Math.round(circle.marker.x), Math.round(circle.marker.y)], ['circle', 100, 25]);
+  const pen = drawShape('pen', drag);
+  assert.equal(pen.marker, null);
+  assert.equal(pen.shape.kind, classify(drag).kind);
+});
+
+test('matching stops at 12 targets and skips repeated or unidentifiable elements', () => {
+  const scribble = Array.from({ length: 200 }, (_, i) => ({ x: i, y: (i % 2) * 3 }));
+  const elements = Array.from({ length: 40 }, (_, i) => ({ selector: '.e' + i }));
+  const pick = x => x % 5 === 0 ? null : elements[Math.floor(x / 4) % 40];
+  const matches = match(scribble, { kind: 'scribble' }, pick, element => element.selector === '.e1' ? null : element);
+  assert.equal(matches.length, 12);
+  assert.equal(new Set(matches.map(item => item.element)).size, 12);
+  assert.ok(!matches.some(item => item.target.selector === '.e1'));
+});

@@ -1,0 +1,6 @@
+{
+  "name": "niro",
+  "version": "0.1.0",
+  "description": "Work through notes left on a running web app with Niro: each note is a scoped edit request your agent applies through Niro's file tools.",
+  "license": "MIT"
+}

@@ -339,7 +339,7 @@ test('background notes reach the agent and page clear preserves other pages and 
   const report = await readFile(result.path, 'utf8');
   assert.match(report, /Annotation: background/);
   assert.match(report, /background surface/);
-  assert.match(report, /"selector": "\.panel"/);
+  assert.match(report, /"selector":"\.panel"/);
   await b('notes', annotation());
   assert.equal((await a('clear', {})).count, 1);
   assert.deepEqual((await a('state')).notes, []);
