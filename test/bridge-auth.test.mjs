@@ -99,3 +99,29 @@ test('the agent can be switched from the page, limited to known endpoints', asyn
   assert.equal(state.agent, 'adapter');
   assert.equal(state.canRun, true);
 });
+
+test('the page cannot supply an API key, and terminal keys stay with their endpoint', async t => {
+  const { bridge: { origin } } = await bridge(t, { agent: 'anthropic', apiKey: 'terminal-key' });
+  const headers = { authorization: 'Bearer ' + await devToken(origin), origin, 'content-type': 'application/json' };
+  const post = body => request(origin, '/__niro/agent', { method: 'POST', headers, body: JSON.stringify(body) });
+  const info = JSON.parse((await request(origin, '/__niro/agent', { headers })).body);
+  assert.equal(info.keys.anthropic, true);
+  assert.equal(info.keys.openrouter, false);
+  assert.equal(JSON.stringify(info).includes('terminal-key'), false, 'the key is never sent to the page');
+  const planted = await post({ agent: 'adapter', preset: 'openrouter', model: 'm', apiKey: 'page-key' });
+  assert.equal(planted.status, 400, 'a key from the page is ignored, so a hosted preset has none');
+  assert.match(JSON.parse(planted.body).error, /niro --app/);
+  const back = JSON.parse((await post({ agent: 'anthropic', model: 'claude-opus-5-5', apiKey: 'page-key' })).body);
+  assert.equal(back.hasKey, true, 'switching back restores the terminal key');
+});
+
+test('a key sent from the page is never stored', async t => {
+  const { bridge: { origin } } = await bridge(t, { agent: 'none' });
+  const headers = { authorization: 'Bearer ' + await devToken(origin), origin, 'content-type': 'application/json' };
+  const saved = JSON.parse((await request(origin, '/__niro/agent', {
+    method: 'POST', headers, body: JSON.stringify({ agent: 'anthropic', model: 'claude-opus-5-5', apiKey: 'page-key' })
+  })).body);
+  assert.equal(saved.agent, 'anthropic');
+  assert.equal(saved.hasKey, false);
+  assert.equal(saved.keys.anthropic, false);
+});

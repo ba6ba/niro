@@ -56,6 +56,8 @@ export async function startBridge(config) {
   // Agent settings can change while the bridge runs (from the in-page Agent panel); the queue reads
   // this object on every note.
   const runtime = { ...config, canRun: config.agent !== 'none' && isRepo };
+  const keyId = settings => settings.agent + ' ' + (settings.apiUrl || '');
+  const savedKeys = new Map(config.apiKey ? [[keyId(config), config.apiKey]] : []);
   let origin;
   let breakpointCache;
   let breakpointTime = 0;
@@ -139,9 +141,15 @@ export async function startBridge(config) {
       if (action === 'agent' && req.method === 'POST') {
         if (running()) throw new Error('Wait for the current batch to finish before changing the agent.');
         const input = await body(req);
-        const next = await agentSettings(input, root, { presetsOnly: true });
-        // Keep a key that was already entered when the same agent is saved again without one.
-        if (!next.apiKey && next.agent === runtime.agent) next.apiKey = runtime.apiKey;
+        // The page shares its JavaScript with the app being annotated, so a key never comes from
+        // here: any script on the page could send one and route notes to an account it controls.
+        // Keys come only from the terminal (niro --app, NIRO_API_KEY, ANTHROPIC_API_KEY).
+        const next = await agentSettings({ ...input, apiKey: undefined }, root, { presetsOnly: true });
+        // A saved key is reused only for the agent and endpoint it was entered for.
+        next.apiKey = savedKeys.get(keyId(next));
+        if (next.agent === 'adapter' && !next.apiKey && next.apiUrl !== endpointPresets.ollama) {
+          throw new Error('Enter the API key for this endpoint with niro --app, or set NIRO_API_KEY.');
+        }
         Object.assign(runtime, next, { canRun: next.agent !== 'none' && isRepo });
         if (mcpAgents.has(runtime.agent)) await writeBridgeFile();
         console.log('[niro] agent set to ' + runtime.agent + (runtime.model ? ' (' + runtime.model + ')' : ''));
@@ -224,6 +232,11 @@ export async function startBridge(config) {
     return {
       agent: runtime.agent, model: runtime.model || null, effort: runtime.effort || null, preset,
       customEndpoint: runtime.agent === 'adapter' && !preset, hasKey: Boolean(runtime.apiKey),
+      // Which choices in the page panel already have a key from the terminal. Never the key itself.
+      keys: {
+        anthropic: savedKeys.has(keyId({ agent: 'anthropic' })),
+        ...Object.fromEntries(Object.entries(endpointPresets).map(([name, apiUrl]) => [name, savedKeys.has(keyId({ agent: 'adapter', apiUrl }))]))
+      },
       git: isRepo, installed: await installed(), canRun: runtime.canRun,
       mcp: { mcpServers: { niro: { command: mcpBinary, args: ['--root', root] } } }
     };

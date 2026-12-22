@@ -1351,7 +1351,7 @@
     agentPanel.querySelector('.msg').textContent = 'Loading…';
     try {
       agentInfo = await request('agent');
-      agentDraft = { agent: agentInfo.agent, model: agentInfo.model || '', effort: agentInfo.effort || 'medium', preset: agentInfo.preset || 'openai', apiKey: '' };
+      agentDraft = { agent: agentInfo.agent, model: agentInfo.model || '', effort: agentInfo.effort || 'medium', preset: agentInfo.preset || 'openai' };
       agentPanel.querySelector('.msg').textContent = '';
       renderAgent();
       agentPanel.querySelector('.choice[aria-checked="true"]')?.focus();
@@ -1416,16 +1416,19 @@
     const fields = fieldsSlot;
     if (chosen === 'anthropic') {
       fields.append(
-        field('API key', textInput('apiKey', info.agent === 'anthropic' && info.hasKey ? 'Saved for this session' : 'Empty uses ant auth login', 'password')),
         field('Model', textInput('model', 'claude-opus-5-5')),
         field('Effort', segmented('effort', ['low', 'medium', 'high'])),
-        create('p', '', 'The key stays in Niro’s memory until you stop it. It is never written to disk.'));
+        create('p', '', info.keys?.anthropic
+          ? 'Uses the API key entered in the terminal for this session.'
+          : 'Uses ANTHROPIC_API_KEY or your ant auth login. To enter a key, start Niro with niro --app.'));
     } else if (chosen === 'adapter') {
       fields.append(
         field('Provider', segmented('preset', ['openai', 'openrouter', 'ollama'], ['OpenAI', 'OpenRouter', 'Ollama'])),
         field('Model', textInput('model', agentDraft.preset === 'ollama' ? 'qwen2.5-coder' : agentDraft.preset === 'openrouter' ? 'anthropic/claude-opus-5-5' : 'gpt-5')),
-        ...(agentDraft.preset === 'ollama' ? [] : [field('API key', textInput('apiKey', info.agent === 'adapter' && info.hasKey ? 'Saved for this session' : 'Paste a key', 'password'))]),
-        create('p', '', 'For any other endpoint, start Niro with niro --app.'));
+        ...(agentDraft.preset === 'ollama' ? [] : [create('p', info.keys?.[agentDraft.preset] ? '' : 'agent-warn', info.keys?.[agentDraft.preset]
+          ? 'Uses the API key entered in the terminal for this session.'
+          : 'No API key for this provider yet. Enter one with niro --app, or set NIRO_API_KEY.')]),
+        create('p', '', 'Keys are entered only in the terminal, never on this page. For any other endpoint, start Niro with niro --app.'));
     } else if (chosen === 'mcp') {
       const steps = create('p', '');
       steps.append(document.createTextNode('Claude Code: '), create('code', '', 'claude --plugin-dir <niro>/plugin'), document.createTextNode(', then run '), create('code', '', '/niro'), document.createTextNode('. Any other harness: add this MCP server and call niro_next in a loop.'));
@@ -1443,9 +1446,8 @@
     msg.className = 'msg';
     msg.textContent = 'Saving…';
     try {
-      const { agent, model, effort, preset, apiKey } = agentDraft;
-      agentInfo = await request('agent', { agent, model, effort, preset, apiKey });
-      agentDraft.apiKey = '';
+      const { agent, model, effort, preset } = agentDraft;
+      agentInfo = await request('agent', { agent, model, effort, preset });
       renderAgent();
       msg.className = 'msg ok';
       msg.textContent = 'Now using ' + agentNames[agentInfo.agent];
